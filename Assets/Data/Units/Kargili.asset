@@ -48,3 +48,4 @@ MonoBehaviour:
   soldierMaterial: {fileID: 2100000, guid: e5504917ab477384fa6785d7cc7af122, type: 2}
   soldierScale: 0.8
   soldierShape: {x: 0.5625, y: 2.125, z: 0.5625}
+  vat: {fileID: 11400000, guid: 022a4d941588f7249977edfa6edfc5fd, type: 2}

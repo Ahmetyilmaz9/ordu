@@ -25,6 +25,15 @@ public class BattalionView : MonoBehaviour
     float[] speedFactor, phase;
     Matrix4x4[] matrices;
     MaterialPropertyBlock props;
+    // Model (VAT) durumu: asker başına bakış, ölüm anı; bölük başına son salvo.
+    const float CorpseSeconds = 30f;
+    static readonly int AnimId = Shader.PropertyToID("_Anim"), TeamColorId = Shader.PropertyToID("_TeamColor");
+    Quaternion[] looks;
+    float[] deathTime;
+    bool[] wasAlive;
+    Vector4[] anim;
+    float lastFire = -999f;
+    int clipIdle, clipWalk, clipRun, clipAttack, clipFire, clipDie;
     LineRenderer volley;
     float volleyHideTime;
     Vector3 lastCenter;
@@ -59,15 +68,25 @@ public class BattalionView : MonoBehaviour
         bool fighting = battalion.InCombat.Value && !routing && CollectNearFoes(obb, alive); // kaçan düello yapmaz
         float spread = routing ? 4f : 1f; // kaçarken dağılırlar
 
-        // Siluet: mesh + oran; yere oturt (mesh'in yarı yüksekliği × ölçek).
-        Vector3 scale = def.soldierShape * def.soldierScale;
-        Vector3 up = Vector3.up * def.soldierMesh.bounds.extents.y * scale.y;
+        var vat = def.vat;
+        // Siluet: mesh + oran; yere oturt (mesh'in yarı yüksekliği × ölçek). Model: ayak 0'da, ölçek 1.
+        Vector3 scale = vat != null ? Vector3.one : def.soldierShape * def.soldierScale;
+        Vector3 up = vat != null ? Vector3.zero : Vector3.up * def.soldierMesh.bounds.extents.y * scale.y;
         Quaternion facing = transform.rotation;
         int banner = battalion.BannerSlot.Value;
         int drawn = 0;
         for (int i = 0; i < count; i++)
         {
-            if (!alive.Get(i)) continue; // ölüm efekti ("poof") M8b'de
+            if (!alive.Get(i))
+            {
+                if (vat == null) continue; // siluet: ölen kaybolur
+                if (wasAlive[i]) { wasAlive[i] = false; deathTime[i] = t; }
+                float dead = t - deathTime[i];
+                if (clipDie < 0 || dead > CorpseSeconds) continue;
+                anim[drawn] = vat.Sample(clipDie, dead);
+                matrices[drawn++] = Matrix4x4.TRS(positions[i], looks[i], scale);
+                continue;
+            }
 
             // Kendi yeri: slot + sabit küçük sapma (kusursuz kutu olmasın).
             Vector3 home = battalion.SlotWorldPosition(i) + transform.rotation * new Vector3(jitter[i].x, 0f, jitter[i].y) * spread;
@@ -95,7 +114,23 @@ public class BattalionView : MonoBehaviour
                 else target = home + transform.forward * PressForward; // arka saf öne yüklenir
             }
 
+            Vector3 before = positions[i];
             positions[i] = Vector3.MoveTowards(positions[i], target, speed * dt);
+            if (vat != null)
+            {
+                float moved = dt > 0f ? (positions[i] - before).magnitude / dt : 0f;
+                Vector3 step = positions[i] - before; step.y = 0f;
+                // Yürürken gittiği yöne, dururken bölüğün/rakibin yönüne bakar.
+                if (!engaged && moved > 0.3f && step.sqrMagnitude > 1e-6f) look = Quaternion.LookRotation(step);
+                looks[i] = Quaternion.Slerp(looks[i], look, Mathf.Min(1f, dt * 8f));
+                float since = t - lastFire;
+                anim[drawn] = engaged ? vat.Sample(clipAttack, t + phase[i])
+                    : clipFire >= 0 && since < vat.clips[clipFire].Length(vat.fps) ? vat.Sample(clipFire, since)
+                    : moved > 0.3f ? vat.Sample(routing || battalion.Running.Value || moved > def.walkSpeed * 1.3f ? clipRun : clipWalk, t + phase[i])
+                    : vat.Sample(clipIdle, t + phase[i]);
+                matrices[drawn++] = Matrix4x4.TRS(positions[i], looks[i], i == banner ? scale * 1.15f : scale);
+                continue;
+            }
             float bob = marching || engaged || routing ? Mathf.Abs(Mathf.Sin(t * (engaged ? 10f : 8f) + phase[i])) * 0.12f : 0f;
             // Sancaktar büyük çizilir (bayrak modeli M8b'de).
             Vector3 s = i == banner ? scale * 1.8f : scale;
@@ -104,7 +139,25 @@ public class BattalionView : MonoBehaviour
         if (volley != null && Time.time > volleyHideTime) volley.enabled = false;
         if (drawn == 0) return;
 
-        props.SetColor(BaseColorId, Selected ? Color.Lerp(TeamColor, Color.white, 0.45f) : TeamColor);
+        Color team = Selected ? Color.Lerp(TeamColor, Color.white, 0.45f) : TeamColor;
+        if (vat != null)
+        {
+            props.SetColor(TeamColorId, team);
+            props.SetVectorArray(AnimId, anim);
+            for (int sub = 0; sub < vat.materials.Length; sub++)
+            {
+                var vrp = new RenderParams(vat.materials[sub])
+                {
+                    matProps = props,
+                    worldBounds = new Bounds(transform.position, Vector3.one * (Battalion.MapHalfSize * 2f)),
+                    shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On,
+                    receiveShadows = true,
+                };
+                Graphics.RenderMeshInstanced(vrp, vat.mesh, sub, matrices, drawn);
+            }
+            return;
+        }
+        props.SetColor(BaseColorId, team);
         var rp = new RenderParams(def.soldierMaterial)
         {
             matProps = props,
@@ -129,7 +182,31 @@ public class BattalionView : MonoBehaviour
             positions[i] = battalion.SlotWorldPosition(i);
         }
         props = new MaterialPropertyBlock();
+
+        looks = new Quaternion[count];
+        deathTime = new float[count];
+        wasAlive = new bool[count];
+        anim = new Vector4[1023]; // instancing dizisi sabit boyutlu olmalı
+        var alive = battalion.Alive.Value;
+        for (int i = 0; i < count; i++)
+        {
+            looks[i] = transform.rotation;
+            wasAlive[i] = alive.Get(i);     // baştan ölü olan slotlar ölüm animasyonu oynamaz
+            deathTime[i] = -CorpseSeconds * 2f;
+        }
+        var vat = def.vat;
+        if (vat != null)
+        {
+            clipIdle = vat.IndexOf(VatModel.Idle);
+            clipWalk = Fallback(vat.IndexOf(VatModel.Walk), clipIdle);
+            clipRun = Fallback(vat.IndexOf(VatModel.Run), clipWalk);
+            clipAttack = Fallback(vat.IndexOf(VatModel.Attack), clipIdle);
+            clipFire = vat.IndexOf(VatModel.Fire);
+            clipDie = vat.IndexOf(VatModel.Die);
+        }
     }
+
+    static int Fallback(int clip, int other) => clip >= 0 ? clip : other;
 
     // Temastaki düşman bölüklerin, bizim dikdörtgene yakın hayattaki askerleri (kare başına bir kez).
     Obb foeObb;
@@ -175,6 +252,7 @@ public class BattalionView : MonoBehaviour
     public void ShowVolley(Vector3 target)
     {
         if (!enabled) return;
+        lastFire = Time.time;
         if (volley == null)
         {
             volley = new GameObject("Volley").AddComponent<LineRenderer>();

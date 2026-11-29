@@ -1,0 +1,374 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+// Teslim edilen modelleri VAT'a pişirir ve birim tanımına bağlar: Ordu → Modeller → VAT Pişir.
+// Silahsız gelen modellere (piyade, kargılı, okçu) ayrı silah FBX'leri el kemiğine takılır; hepsi tek mesh olur
+// (materyal başına alt mesh). Klipler sabit adlara (Idle, Walk, Run, Attack, Fire, Die) eşlenir.
+public static class VatBaker
+{
+    const string ModelsDir = "Assets/Art/Models/";
+    const string OutDir = "Assets/Art/VAT/";
+    const string UnitsDir = "Assets/Data/Units/";
+    const float Fps = 20f;
+    const int MaxFramesPerClip = 100; // uzun ölüm kliplerini kısalt (5 sn)
+
+    // Silah: el kemiğine takılır. Yön dinlenme pozunda dünya uzayında verilir: uzun eksen (mesh +Y) ve yüz (mesh +Z).
+    // grip: uzun eksen boyunca tutulan nokta (0 = mesh'in alt ucu, 1 = üst ucu).
+    struct Weapon
+    {
+        public string fbx, bone;
+        public float length, grip;
+        public Vector3 along, face, offset; // offset: tutma noktasından kayma (dünya, m)
+        public string refClip; public float refTime; // yön bu pozda verilir (boşsa dinlenme pozu)
+    }
+
+    struct Unit
+    {
+        public string asset, model;
+        public (string canon, string source)[] clips;
+        public Weapon[] weapons;
+        public Dictionary<string, string> textures; // kaynak materyal adı -> doku yolu (gömülü doku bağlanmazsa)
+    }
+
+    static Weapon W(string name, string bone, float length, float grip, Vector3 along, Vector3 face, Vector3 offset = default) =>
+        new Weapon { fbx = $"{ModelsDir}Weapons/{name}/{name}.fbx", bone = bone, length = length, grip = grip, along = along, face = face, offset = offset };
+
+    static Weapon Ref(Weapon w, string clip, float t) { w.refClip = clip; w.refTime = t; return w; }
+
+    static readonly Unit[] Units =
+    {
+        new Unit
+        {
+            asset = "Test_Piyade", model = "Soldier/Soldier.fbx",
+            clips = new[] { ("Idle", "Idle_9"), ("Walk", "Walking"), ("Run", "Running"), ("Attack", "Attack"), ("Die", "Dead") },
+            weapons = new[]
+            {
+                W("Sword", "mixamorig:RightHand", 0.9f, 0.08f, Vector3.forward, Vector3.right),
+                W("Shield", "mixamorig:LeftForeArm", 0.6f, 0.5f, Vector3.forward, Vector3.up, new Vector3(0f, 0.06f, 0f)),
+            },
+        },
+        new Unit
+        {
+            asset = "Kargili", model = "SoldierUltra/SoldierUltra.fbx",
+            clips = new[] { ("Idle", "Combat_Stance"), ("Walk", "Walking"), ("Run", "Running"), ("Attack", "Weapon_Combo_2"), ("Die", "Dead") },
+            weapons = new[] { Ref(W("Pike", "mixamorig:RightHand", 3.6f, 0.3f, Vector3.up, Vector3.right), "Combat_Stance", 0.5f) },
+        },
+        new Unit
+        {
+            asset = "Okcu", model = "Okcu/Okcu.fbx",
+            clips = new[] { ("Idle", "Idle_9"), ("Walk", "Walking"), ("Run", "Running"), ("Attack", "Weapon_Combo_2"), ("Fire", "Archery_Shot"), ("Die", "dying_backwards") },
+            weapons = new[] { Ref(W("Bow", "mixamorig:LeftHand", 1.3f, 0.5f, Vector3.up, Vector3.right), "Archery_Shot", 0.7f) },
+        },
+        new Unit
+        {
+            asset = "Tufekli", model = "Musketeer/Musketeer.fbx",
+            clips = new[] { ("Idle", "Idle"), ("Walk", "Walk"), ("Run", "Run"), ("Attack", "Attack"), ("Fire", "Fire"), ("Die", "Die") },
+            weapons = new Weapon[0],
+        },
+        new Unit
+        {
+            asset = "Sipahi", model = "Sipahi/Sipahi.fbx",
+            clips = new[] { ("Idle", "Cavalry_Idle"), ("Walk", "Cavalry_Walk"), ("Run", "Cavalry_Gallop"), ("Attack", "Cavalry_Gallop_SwordSwing"), ("Die", "Cavalry_Die") },
+            weapons = new Weapon[0],
+            textures = new Dictionary<string, string>
+            {
+                { "Horse_Mat", ModelsDir + "Sipahi/Textures/Horse_baseColor.png" },
+                { "Rider_Mat", ModelsDir + "Sipahi/Textures/Rider_baseColor.png" },
+            },
+        },
+    };
+
+    [MenuItem("Ordu/Modeller/VAT Pişir (tüm birimler)")]
+    public static void BakeAll()
+    {
+        ModelImport.SetupMusketeer();
+        PrepareTextures();
+        Directory.CreateDirectory(OutDir);
+        foreach (var u in Units) Bake(u);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[VAT] bitti");
+    }
+
+    // Gömülü dokuları model klasörüne çıkar; materyaller onlara bağlansın.
+    static void PrepareTextures()
+    {
+        foreach (var path in Directory.GetFiles(ModelsDir, "*.fbx", SearchOption.AllDirectories).Select(p => p.Replace('\\', '/')))
+        {
+            var imp = (ModelImporter)AssetImporter.GetAtPath(path);
+            string dir = Path.GetDirectoryName(path).Replace('\\', '/') + "/Textures";
+            if (!Directory.Exists(dir) || !Directory.GetFiles(dir, "*.png").Any())
+            {
+                Directory.CreateDirectory(dir);
+                imp.ExtractTextures(dir);
+                AssetDatabase.Refresh();
+            }
+            bool animated = imp.defaultClipAnimations.Length > 0;
+            if (animated) imp.animationType = ModelImporterAnimationType.Generic;
+            imp.materialSearch = ModelImporterMaterialSearch.Local;
+            imp.SaveAndReimport();
+        }
+    }
+
+    static void Bake(Unit u)
+    {
+        string path = ModelsDir + u.model;
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        var all = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).ToArray();
+        var inst = Object.Instantiate(src);
+        inst.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+        var followers = u.weapons.Select(w => Attach(inst, w, all)).ToList();
+
+        // Çizilecek parçalar: deri mesh'ler + takılı silahlar. Namlu alevi gibi gizli parçalar da dahil (ölçekle gizleniyor).
+        var parts = inst.GetComponentsInChildren<Renderer>().ToList();
+        var srcMeshes = parts.Select(r => r is SkinnedMeshRenderer s ? s.sharedMesh : r.GetComponent<MeshFilter>().sharedMesh).ToList();
+        int vertexCount = srcMeshes.Sum(m => m.vertexCount);
+
+        // Klipler
+        var clips = new List<VatModel.Clip>();
+        var frames = new List<(Vector3[] p, Vector3[] n)>();
+        foreach (var (canon, source) in u.clips)
+        {
+            var clip = all.FirstOrDefault(c => c.name == source || c.name.EndsWith("|" + source) || c.name.EndsWith(source + "|BaseLayer"));
+            if (clip == null) { Debug.LogError($"[VAT] {u.asset}: klip yok '{source}' (var: {string.Join(", ", all.Select(c => c.name))})"); continue; }
+            bool loop = canon != VatModel.Die && canon != VatModel.Fire;
+            int n = Mathf.Min(MaxFramesPerClip, Mathf.Max(2, Mathf.RoundToInt(clip.length * Fps) + (loop ? 0 : 1)));
+            int start = frames.Count;
+            for (int f = 0; f < n; f++)
+            {
+                float t = loop ? clip.length * f / n : Mathf.Min(clip.length, f / Fps);
+                clip.SampleAnimation(inst, t);
+                Follow(followers);
+                frames.Add(Snapshot(parts, vertexCount));
+            }
+            if (loop) RemoveDrift(frames, start, n, canon);
+            clips.Add(new VatModel.Clip { name = canon, start = start, frames = n, loop = loop });
+        }
+
+        // Dokular: satır = kare, sütun = vertex
+        var pos = new Texture2D(vertexCount, frames.Count, TextureFormat.RGBAHalf, false, true) { name = u.asset + "_Pos", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        var nrm = new Texture2D(vertexCount, frames.Count, TextureFormat.RGBAHalf, false, true) { name = u.asset + "_Nrm", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        var pc = new Color[vertexCount * frames.Count];
+        var nc = new Color[pc.Length];
+        for (int f = 0; f < frames.Count; f++)
+            for (int v = 0; v < vertexCount; v++)
+            {
+                var p = frames[f].p[v]; var nn = frames[f].n[v];
+                pc[f * vertexCount + v] = new Color(p.x, p.y, p.z, 1f);
+                nc[f * vertexCount + v] = new Color(nn.x, nn.y, nn.z, 0f);
+            }
+        pos.SetPixels(pc); pos.Apply(false, false);
+        nrm.SetPixels(nc); nrm.Apply(false, false);
+
+        // Birleşik mesh: konum ilk karenin, uv kaynağın; materyal başına alt mesh.
+        var mesh = new Mesh { name = u.asset + "_VAT", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        var uvs = new List<Vector2>();
+        var subs = new List<(Material src, List<int> idx)>();
+        int baseV = 0;
+        for (int r = 0; r < parts.Count; r++)
+        {
+            var m = srcMeshes[r];
+            var uv = new List<Vector2>(); m.GetUVs(0, uv);
+            uvs.AddRange(uv.Count == m.vertexCount ? uv : Enumerable.Repeat(Vector2.zero, m.vertexCount));
+            var mats = parts[r].sharedMaterials;
+            for (int s = 0; s < m.subMeshCount; s++)
+            {
+                var mat = mats[Mathf.Min(s, mats.Length - 1)];
+                var entry = subs.FirstOrDefault(e => e.src == mat);
+                if (entry.idx == null) { entry = (mat, new List<int>()); subs.Add(entry); }
+                entry.idx.AddRange(m.GetTriangles(s).Select(i => i + baseV));
+            }
+            baseV += m.vertexCount;
+        }
+        mesh.SetVertices(frames[clips[0].start].p);
+        mesh.SetNormals(frames[clips[0].start].n);
+        mesh.SetUVs(0, uvs);
+        mesh.subMeshCount = subs.Count;
+        for (int s = 0; s < subs.Count; s++) mesh.SetTriangles(subs[s].idx, s, false);
+        mesh.bounds = new Bounds(Vector3.up, Vector3.one * 6f); // animasyon taşar; kaba ama güvenli
+        Object.DestroyImmediate(inst);
+
+        // Asset
+        string assetPath = OutDir + u.asset + "_VAT.asset";
+        AssetDatabase.DeleteAsset(assetPath);
+        var vat = ScriptableObject.CreateInstance<VatModel>();
+        vat.fps = Fps;
+        vat.clips = clips.ToArray();
+        AssetDatabase.CreateAsset(vat, assetPath);
+        AssetDatabase.AddObjectToAsset(mesh, vat);
+        AssetDatabase.AddObjectToAsset(pos, vat);
+        AssetDatabase.AddObjectToAsset(nrm, vat);
+        var shader = Shader.Find("Ordu/VAT");
+        vat.materials = subs.Select((s, i) =>
+        {
+            var m = new Material(shader) { name = $"{u.asset}_{s.src.name}", enableInstancing = true };
+            m.SetTexture("_PosTex", pos);
+            m.SetTexture("_NrmTex", nrm);
+            Texture tex = s.src.HasProperty("_BaseMap") ? s.src.GetTexture("_BaseMap") : s.src.mainTexture;
+            if (u.textures != null && u.textures.TryGetValue(s.src.name, out var tp)) tex = AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
+            m.SetTexture("_BaseMap", tex);
+            m.SetColor("_BaseColor", tex != null ? Color.white : (s.src.HasProperty("_BaseColor") ? s.src.GetColor("_BaseColor") : s.src.color));
+            AssetDatabase.AddObjectToAsset(m, vat);
+            return m;
+        }).ToArray();
+        vat.mesh = mesh;
+        vat.positions = pos;
+        vat.normals = nrm;
+        EditorUtility.SetDirty(vat);
+
+        var def = AssetDatabase.LoadAssetAtPath<UnitDefinition>(UnitsDir + u.asset + ".asset");
+        if (def != null) { def.vat = vat; EditorUtility.SetDirty(def); }
+        Debug.Log($"[VAT] {u.asset}: {vertexCount} vertex, {mesh.triangles.Length / 3} üçgen, {frames.Count} kare, " +
+                  $"{subs.Count} materyal ({string.Join(", ", vat.materials.Select(m => m.name + (m.GetTexture("_BaseMap") ? "" : " DOKUSUZ")))}), " +
+                  $"klipler: {string.Join(", ", clips.Select(c => $"{c.name}:{c.frames}"))}");
+    }
+
+    static (Vector3[] p, Vector3[] n) Snapshot(List<Renderer> parts, int count)
+    {
+        var p = new Vector3[count]; var n = new Vector3[count];
+        int o = 0;
+        var tmp = new Mesh();
+        foreach (var r in parts)
+        {
+            Mesh m;
+            if (r is SkinnedMeshRenderer s) { s.BakeMesh(tmp, true); m = tmp; }
+            else m = r.GetComponent<MeshFilter>().sharedMesh;
+            // BakeMesh(useScale) ölçeği zaten uygular; dönüş + konum yeter.
+            var M = r is SkinnedMeshRenderer ? Matrix4x4.TRS(r.transform.position, r.transform.rotation, Vector3.one) : r.transform.localToWorldMatrix;
+            var vs = m.vertices; var ns = m.normals;
+            for (int i = 0; i < vs.Length; i++)
+            {
+                p[o + i] = M.MultiplyPoint3x4(vs[i]);
+                n[o + i] = ns.Length == vs.Length ? M.MultiplyVector(ns[i]).normalized : Vector3.up;
+            }
+            o += vs.Length;
+        }
+        Object.DestroyImmediate(tmp);
+        return (p, n);
+    }
+
+    // Döngü klipleri yerinde oynamalı (bölük hareketi kodda): kare kare ortalama yatay kaymayı geri al.
+    static void RemoveDrift(List<(Vector3[] p, Vector3[] n)> frames, int start, int n, string name)
+    {
+        Vector3 Center(int f) { var s = Vector3.zero; foreach (var v in frames[f].p) s += v; return s / frames[f].p.Length; }
+        Vector3 c0 = Center(start);
+        float maxDrift = 0f;
+        for (int f = start; f < start + n; f++)
+        {
+            Vector3 d = Center(f) - c0; d.y = 0f;
+            maxDrift = Mathf.Max(maxDrift, d.magnitude);
+        }
+        if (maxDrift < 0.25f) return;
+        for (int f = start; f < start + n; f++)
+        {
+            Vector3 d = Center(f) - c0; d.y = 0f;
+            var p = frames[f].p;
+            for (int i = 0; i < p.Length; i++) p[i] -= d;
+        }
+        Debug.Log($"[VAT] {name}: yerinde değil ({maxDrift:F2} m kayma), kayma geri alındı");
+    }
+
+    // Silah kemiği takip eder ama ölçeğini almaz (Mixamo kemiklerinde cm/m ölçeği var).
+    struct Follower { public Transform root, bone; public Vector3 pos; public Quaternion rot; }
+
+    static void Follow(List<Follower> fs)
+    {
+        foreach (var f in fs) f.root.SetPositionAndRotation(f.bone.position + f.bone.rotation * f.pos, f.bone.rotation * f.rot);
+    }
+
+    // Silahı dinlenme pozunda ele yerleştir; kemiğe göre yerini sakla.
+    static Follower Attach(GameObject inst, Weapon w, AnimationClip[] clips)
+    {
+        var refClip = w.refClip == null ? null : clips.First(c => c.name == w.refClip || c.name.EndsWith("|" + w.refClip) || c.name.EndsWith(w.refClip + "|BaseLayer"));
+        refClip?.SampleAnimation(inst, refClip.length * w.refTime);
+        var bone = inst.GetComponentsInChildren<Transform>().First(t => t.name == w.bone);
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(w.fbx);
+        var go = Object.Instantiate(src);
+        go.name = Path.GetFileNameWithoutExtension(w.fbx);
+        var mf = go.GetComponentInChildren<MeshFilter>();
+        var b = mf.sharedMesh.bounds; // mesh uzayı (Blender'dan Z-yukarı gelebilir): en uzun ve en ince ekseni bul
+        int L = b.size.x >= b.size.y && b.size.x >= b.size.z ? 0 : b.size.y >= b.size.z ? 1 : 2;
+        int T = Enumerable.Range(0, 3).Where(i => i != L).OrderBy(i => b.size[i]).First();
+        Vector3 axL = Vector3.zero, axT = Vector3.zero; axL[L] = 1f; axT[T] = 1f;
+        var meshRot = Quaternion.Inverse(Quaternion.LookRotation(axT, axL)); // mesh uzun → +Y, ince → +Z
+        float scale = w.length / b.size[L];
+
+        // Tutma noktası: el kemiği + avuç (parmaklara doğru biraz ileri)
+        var child = bone.childCount > 0 ? bone.GetChild(0) : null;
+        Vector3 grip = bone.position;
+        if (child != null && w.bone.EndsWith("Hand")) grip += (child.position - bone.position) * 0.6f;
+        if (w.bone.EndsWith("ForeArm") && child != null) grip = Vector3.Lerp(bone.position, child.position, 0.6f);
+        grip += w.offset;
+
+        var rot = Quaternion.LookRotation(w.face, w.along);
+        Vector3 gripMesh = b.center; gripMesh[L] = Mathf.Lerp(b.min[L], b.max[L], w.grip);
+        Vector3 gripLocal = meshRot * gripMesh * scale;
+        // mesh objesinin kendi dönüşü/ölçeği (FBX ayarı) olabilir: düzeltilmiş kök kur
+        var root = new GameObject(go.name + "_Root").transform;
+        root.SetPositionAndRotation(grip, rot);
+        mf.transform.SetParent(root, false);
+        mf.transform.localPosition = -gripLocal;
+        mf.transform.localRotation = meshRot;
+        mf.transform.localScale = Vector3.one * scale;
+        root.SetParent(inst.transform, true);
+        if (go != mf.gameObject) Object.DestroyImmediate(go);
+        var inv = Quaternion.Inverse(bone.rotation);
+        return new Follower { root = root, bone = bone, pos = inv * (root.position - bone.position), rot = inv * root.rotation };
+    }
+
+    // Kontrol için: silahlı modelin birkaç karesini PNG'ye çek.
+    public static void Preview()
+    {
+        string outDir = System.Environment.GetEnvironmentVariable("PROBE_OUT");
+        PrepareTextures();
+        foreach (var u in Units)
+        {
+            string path = ModelsDir + u.model;
+            var inst = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            var all = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().ToArray();
+            var followers = u.weapons.Select(w => Attach(inst, w, all)).ToList();
+            foreach (var (canon, source) in u.clips)
+            {
+                var clip = all.FirstOrDefault(c => c.name == source || c.name.EndsWith("|" + source) || c.name.EndsWith(source + "|BaseLayer"));
+                if (clip == null || (canon != "Idle" && canon != "Attack" && canon != "Fire")) continue;
+                foreach (float k in canon == "Idle" ? new[] { 0.35f } : new[] { 0.2f, 0.4f, 0.6f, 0.8f })
+                {
+                    clip.SampleAnimation(inst, clip.length * k);
+                    Follow(followers);
+                    Render(inst, Path.Combine(outDir, $"{u.asset}_{canon}_{k * 100:00}.png"));
+                }
+            }
+            Object.DestroyImmediate(inst);
+        }
+    }
+
+    static void Render(GameObject inst, string file)
+    {
+        var b = new Bounds(inst.transform.position, Vector3.zero);
+        foreach (var r in inst.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+        var light = new GameObject("L").AddComponent<Light>(); light.type = LightType.Directional; light.transform.rotation = Quaternion.Euler(40, 150, 0);
+        var cam = new GameObject("C").AddComponent<Camera>();
+        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.35f, 0.4f, 0.45f);
+        float size = Mathf.Max(b.size.x, b.size.y, b.size.z);
+        var rt = new RenderTexture(1024, 512, 24);
+        cam.targetTexture = rt; cam.aspect = 2f;
+        var shots = new Texture2D(1024, 512, TextureFormat.RGB24, false);
+        // iki açı: önden 3/4 ve yandan
+        var tex = new Texture2D(2048, 512, TextureFormat.RGB24, false);
+        for (int v = 0; v < 2; v++)
+        {
+            Vector3 dir = v == 0 ? new Vector3(0.6f, 0.25f, 1f).normalized : new Vector3(1f, 0.15f, 0f).normalized;
+            cam.transform.position = b.center + dir * size * 1.6f; cam.transform.LookAt(b.center);
+            cam.fieldOfView = 40; cam.Render();
+            RenderTexture.active = rt; shots.ReadPixels(new Rect(0, 0, 1024, 512), 0, 0); shots.Apply();
+            tex.SetPixels(v * 1024, 0, 1024, 512, shots.GetPixels());
+        }
+        RenderTexture.active = null;
+        File.WriteAllBytes(file, tex.EncodeToPNG());
+        Object.DestroyImmediate(cam.gameObject); Object.DestroyImmediate(light.gameObject); rt.Release();
+        
+    }
+}

@@ -30,7 +30,7 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
 - Oyuncu başına **10 slot**, maç öncesi doldurulur
 - Her slot = **tek birim tipi**, sabit asker sayısı (karışık bölük yok)
 - Tip başına slot limiti ile denge (puan bütçesi değil — v1 için basitlik)
-- İki oyuncu da **aynı havuzdan** seçer (simetrik). Fraksiyonlar v2'de.
+- İki oyuncu da **aynı havuzdan** seçer (simetrik). Fraksiyonlar v2'de (tasarım: bkz. "v2 — Fraksiyonlar").
 - **Ordu gizli:** rakip senin ordunu sadece görüş alanına giren bölükler kadar bilir.
   Keşif (hızlı sipahiyle öne çıkmak) gerçek bir hamle olur. Sis sistemi bunu bedavaya sağlar.
 
@@ -492,7 +492,29 @@ VAT pipeline, minyon modelleri, duman, LOD.
 > bölüğün yönüne, dövüşte rakibine döner. Barut dumanı: tüfek salvosunda bölüğün önünde TEK
 > parçacık bulutu (12 büyük yumuşak kart, 6–9 sn, yükselip söner; materyal `Sprites/Default` +
 > kodla üretilen `SmokePuff.png`). Kestirme: duman henüz görüşü kapatmıyor.
-> Sırada: VAT boru hattı + model (kaynak kararı gerekiyor), ölüm efekti, LOD.
+> Sırada: VAT boru hattı + model, ölüm efekti, LOD. **Karar (2026-10-28): modelleri kullanıcı getirecek.**
+
+> **Adım 2 — VAT + modeller: yapıldı, build'de test edildi (2026-11-29, `OrduServer -bot` + `Ordu -autoshot`).**
+> Modeller `Art/Models/` (Meshy + Mixamo; tüfekli ve sipahi Blender'da ek animasyonlu). Silahsız gelenlere
+> silah el kemiğine takılıyor (piyade kılıç+kalkan, kargılı kargı, okçu yay). **Ordu → Modeller → VAT Pişir**
+> (`Editor/VatBaker`): birim → model, klip eşleme (Idle/Walk/Run/Attack/Fire/Die) ve silah yerleri burada;
+> 20 fps, döngü klipleri yerinde (kayma geri alınır). Çıktı `Art/VAT/<Birim>_VAT.asset` → `UnitDefinition.vat`.
+> Çizim: `Shaders/Vat.shader` (konum+normal dokudan, gölge atar/alır), `BattalionView` asker başına klip
+> seçer: dövüş Attack, salvo Fire, hareket Walk/Run, ölünce Die + 30 sn ceset. `vat` boşsa siluet çizilir.
+> Test aracı: istemci `-autoshot <klasör>` → kamerayı gezdirip 6 sn'de bir ekran görüntüsü (`Match/AutoShot`).
+> Kestirmeler: takım rengi sadece %35 ton (modeller kırmızı ağırlıklı, yakın dövüşte takımlar zor seçiliyor);
+> piyade/kargılı/okçu Attack klipleri genel Mixamo kombosu (kargı savruluyor); VAT asset'leri metin YAML ~140 MB;
+> sunucu build'i de VAT dokularını taşıyor; LOD yok (tüm askerler tam model).
+
+**Model teslim şartları (VAT için):**
+- Format: **FBX**, Unity'ye import edilebilir; ölçek 1 birim = 1 m, +Y yukarı, model +Z'ye bakar.
+- Birim tipi başına bir model: piyade, okçu, tüfekli, kargılı, sipahi (at + binici tek mesh).
+- Tek **SkinnedMeshRenderer**, tek materyal (renk dokusu/atlas ya da vertex rengi); takım rengi
+  için gövdede boyanabilir bir bölge (ayrı doku kanalı ya da vertex rengi beyaz bölge).
+- Bütçe: piyade ~800–1500 üçgen, sipahi ~2000–3000; kemik **15–20** (dokümandaki karar).
+- Animasyon klipleri (aynı iskelet, isimler sabit): `Idle`, `Walk`, `Run`, `Attack` (döngü),
+  `Fire` (sadece okçu/tüfekli), `Die` (bir kez, yerde biter). Döngüler dikişsiz; 30 fps yeterli.
+- Silah modele gömülü (ayrı obje değil). Kemik değil sadece vertex animasyonu gerekir; IK/rig gerekmez.
 
 ### M9+ — Topçu
 **Ayrı bir sistem, v1'e girmemeli.** Sabit konum, kurulum süresi, minimum menzil,
@@ -502,6 +524,106 @@ hiçbir sistem bitmez.
 
 > Topçu mermileri okların aksine **gerçek ve replike** olmalı — oyuncu nişan alıyor,
 > düşüş noktasını görmesi gerek, ve sayı az (2 slot × 10 top).
+
+**Tasarım (2026-11-29; v1 sonrası, ilk fraksiyonla birlikte ya da hemen ardından):**
+Yukarıdaki "hiç kod paylaşmıyor" notu düzeltilir: **batarya bir bölüktür.** Top ve mürettebat mevcut bölük
+altyapısını (hareket, ölüm maskesi, moral, savaş sisi, seçim/emir) kullanır. Yeni olan sadece atış yolu ve gülle.
+
+- **Batarya:** 4–6 top, top başına 3–4 mürettebat. Mürettebat `AliveMask`'taki askerlerdir; bir topun
+  mürettebatı ölünce o top susar. Formasyon değiştirmez, koşamaz, çok yavaş (≈1 m/sn).
+- **Kurulum:** Durduktan sonra 15–20 sn kurulmadan ateş edemez; hareket emri kurulumu bozar (yeniden kurulmak
+  gerekir). Doldurma penceresinin topçu karşılığı: yanlış yere kurulan batarya pahalı bir hatadır.
+- **Atış:** Uzun doldurma (≈20–25 sn), uzun menzil, **minimum menzil** (≈40 m altında ateş edemez). İsabet
+  mesafeyle düşer; düşüş noktası hedef etrafında saçılır (`missileAccuracy` → saçılma yarıçapı).
+- **Gülle bir hat boyunca öldürür:** Sunucu gülleyi düşüş noktasından atış yönünde birkaç sekişle (≈30–50 m)
+  ilerletir; hattın yakınındaki slotlardaki askerler ölür (gülle başına üst sınır). Bu yüzden **sık blok
+  (kargı, tüfek bloğu) topa karşı savunmasız, seyrek okçu dayanıklı** — yeni bir karşı-taş ilişkisi.
+  Dost ateşi de aynı hattan: araya giren kendi bölüğün de ölür.
+- **Moral:** Barut kuralının en sert hali (`firearmMoraleMultiplier` ≈3). Yakın dövüşe girdiği anda mürettebat
+  çok çabuk bozulur.
+- **Zayıflık — süvari:** Yakın dövüşte çaresiz, minimum menzil yüzünden yanına gelen süvariyi vuramaz.
+  Döngü: süvari → top → ağır piyade/kargı bloğu.
+- **Ağ:** Gülle gerçek ve replike (az sayıda: batarya × top). Sunucu atış anını + başlangıç/düşüş noktasını
+  yollar; istemci yayı ve sekişleri kendi çizer, ölümler normal `AliveMask` delta'sıyla gelir.
+- **Görsel:** Top statik mesh (atışta basit geri tepme), mürettebat mevcut piyade VAT'ı + doldurma klibi.
+  Gülle: küçük küre + toz/duman efekti (ölüm efektiyle aynı sistem).
+- **Denge riski — pasif top düellosu:** Slot limiti 1–2 batarya; kurulum süresi uzun; topçu topçuya karşı
+  isabetsiz (küçük hedef). Bot testinde maçlar bekleme oyununa dönüyorsa önce slot limiti düşürülür.
+- **Fraksiyon rengi:** Osmanlı ve Fransa güçlü (Çaldıran, Mohaç, Ravenna), Habsburg orta, İngiltere zayıf;
+  aday havuzunda Safevi, Memlük, Kırım ve İsviçre'nin topçusu ya yok ya çok zayıf. Fark yine sadece değer +
+  slot limiti ile verilir.
+- **Kod yeri:** Sunucuda `CombatSystem`'in menzilli yoluna "hat boyunca vuruş" eklenir (yeni genel alan,
+  örn. `missileLineLength`); "kurulum" de genel bir alan (`deployTime`). Topa özel `if` yazılmaz.
+
+### v2 — Fraksiyonlar *(tasarım, 2026-11-29; v1 bitmeden başlanmaz; liste açık uçlu)*
+Ön şart: v1 bitmiş olacak (M8b: takım rengi, LOD, ölüm efekti + bir playtest). **Takım rengi fraksiyondan
+bağımsız çözülür:** aynı fraksiyon kendine karşı da oynanabilir, kıyafet farkı takımı göstermez.
+
+**İlke: ortak iskelet + imza.** Her fraksiyon aynı 5 rolü (hat piyadesi, süvariye duvar, sürekli atıcı,
+salvo atıcısı, süvari) kendi versiyonuyla doldurur, üstüne **1–2 imza birimi** ekler. Tamamen ayrı kadrolar
+1v1'de dengelenemez. Fark iki yoldan gelir: (1) `UnitDefinition` değerleri — rolün ortak değerinden
+**en fazla ±%25** sapma; (2) tip başına slot limiti. Kapalı karşı-taş döngüsü (kargı → süvari → atıcı → piyade
+→ kargı) her fraksiyonda kurulu kalmalı; bir rol zayıfsa başka bir birim o boşluğu kapatmalı.
+
+**Dönem dayanağı (1500–1550):** Osmanlı — Çaldıran 1514, Mohaç 1526. Habsburg — Pavia 1525 (Landsknecht +
+İspanyol arkebüzcü). Fransa — Ravenna 1512, Marignano 1515 (gendarme + İsviçreli paralı + topçu).
+İngiltere — Flodden 1513, Spurs 1513 (uzun yay ve teber hâlâ belkemiği, ateşli silah az).
+
+**Fraksiyon sayısı açık uçlu:** dört millet sadece başlangıç. Hedef, dönemin önemli devletlerini akılda kalmış
+birimleriyle eklemek; oyuncuya seçenek ve çeşitlilik sunmak. Yeni fraksiyon kabul ölçütü: (1) 1500–1550'de
+sahada olmuş olmalı, (2) mevcutlardan **net farklı bir kimliği** olmalı (aynı rolleri başka adla tekrar etmek
+yetmez), (3) en az bir **tanınan imza birimi** olmalı. Fraksiyon eklemek veri işidir (asset + model + VAT);
+kod değişmez — değişiyorsa veri yapısı yanlış kurulmuştur.
+
+**Birim listeleri — ilk dört** (birim → hangi rol, ortak değerlere göre farkı):
+
+| Fraksiyon | Hat piyadesi | Süvariye duvar | Sürekli atıcı | Salvo atıcısı | Süvari | İmza |
+|---|---|---|---|---|---|---|
+| **Osmanlı** | Azap (ucuz, kalabalık, düşük moral) | Azap mızraklı (`antiChargeFront` düşük) | Okçu (kompozit yay, menzil +%15) | **Yeniçeri** (`discipline` yüksek, doldurma −%10) | Timarlı sipahi (hızlı, orta şarj) | **Akıncı** (hafif süvari, `sightRange` yüksek, zayıf şarj — keşif ve takip) · tabur cengi (araba siperi) |
+| **Habsburg (Alman/İspanyol)** | Landsknecht kılıçlı | **Landsknecht kargılı** (en iyi kargı, `antiChargeFront` yüksek) | Arbaletçi (yavaş, `missileArmorPiercing` yüksek) | İspanyol arkebüzcü (yeniçeriden zayıf salvo, daha kalabalık) | Ağır süvari | **Doppelsöldner** (iki elli kılıç, kargı hattını kırar, az sayıda) |
+| **Fransa** | Aventurier (zayıf, ucuz) | **İsviçreli paralı kargılı** (en yüksek moral, saldırgan) | Arbaletçi | Gaskon arkebüzcü (zayıf, slot limiti düşük) | **Gendarme** (oyundaki en sert şarj, zırh yüksek, slot limiti 1–2) | Hafif süvari (argoulet) |
+| **İngiltere** | **Billman** (teber: `bonusVsMounted` + `armorPiercing`) | Kargılı (zayıf, slot limiti düşük — kargıyı 1540'larda paralı askerle aldılar) | **Uzun yay okçusu** (menzil +%25, zırh delme orta, imza) | Arkebüzcü (slot limiti 1) | Demi-lancer (orta süvari, zayıf) | Hafif süvari (border reiver) |
+
+Kimlik özeti: Osmanlı **süvari + disiplinli ateş, kargı zayıf** (açığı tabur cengi / akıncı kapatır) ·
+Habsburg **kargı + tüfek bloğu, yavaş** · Fransa **şarj gücü, ateş zayıf** · İngiltere **ok yağmuru, süvari zayıf**.
+Tablo başlangıç önerisidir; değerler bot-vs-bot denge testi ile oturur (bkz. M4 "grafiksiz denge testi").
+
+**Aday fraksiyonlar** (sırasız havuz; kimlik → imza birimleri):
+
+| Fraksiyon | Dönem dayanağı | Kimlik | İmza birimleri |
+|---|---|---|---|
+| **Macar** | Mohaç 1526, Kara Ordu mirası | Hafif süvari + ağır şövalye karışımı, piyade zayıf | Hussar (erken hafif süvari, hızlı şarj), Macar ağır süvarisi |
+| **Safevi** | Çaldıran 1514 | Saf süvari ordusu, ateşli silah yok denecek kadar az | Kızılbaş süvarisi (yüksek moral, sert şarj), kurçi (muhafız süvari) |
+| **Memlük** | Mercidabık 1516, Ridaniye 1517 | Dünyanın en iyi bireysel süvarisi, barutu küçümser | Memlük atlı okçusu (hareket ederken atar), Memlük ağır süvarisi |
+| **İsviçre Konfederasyonu** | Novara 1513, Marignano 1515 | Kargı bloğu her şey; süvari ve ateş yok | Reisläufer kargılı (en saldırgan kargı), teberli (halberdier) |
+| **Venedik** | Agnadello 1509 | Paralı asker + Balkan süvarisi, dengeli ama orta | Stradiot (Arnavut/Rum hafif süvari), arbaletçi |
+| **Lehistan–Litvanya** | Orsha 1514, Obertyn 1531 | Süvari ağırlıklı, araba siperi (tabur) | Polonya hussarı (erken), atlı okçu (Litvanya/Tatar) |
+| **Moskova** | Orsha 1514, Kazan 1552 | Kalabalık atlı okçu, sonradan tüfekli piyade | Pomestnoye süvarisi (atlı okçu), strelets (1550, sınırda) |
+| **Kırım Hanlığı** | Osmanlı vassalı, sürekli akınlar | Tamamen atlı okçu, piyade yok | Tatar atlı okçusu (hızlı, zayıf zırh) |
+| **İspanya** (Habsburg'dan ayrılırsa) | Cerignola 1503, Pavia 1525 | Tüfek + kargı + kalkan piyadesi | Rodelero (kılıç-kalkan), İspanyol arkebüzcü/musketeer |
+
+Atlı okçu (hareket ederken atış) birçok adayda geçiyor → mevcut menzilli yola **genel** bir alan olarak eklenir
+(`fireWhileMoving` gibi), fraksiyona özel değil. Uç kadrolar (İsviçre: süvarisiz, Kırım: piyadesiz) dengede risk:
+eksik rolü slot limiti / değerlerle telafi etmek gerekebilir; bot testi karar verir.
+
+**Veri yapısı:**
+- `FactionDefinition` (ScriptableObject): `factionId`, ad, kendi `UnitRoster`'ı, tip başına slot limitleri.
+  `UnitDefinition.factionId` zaten var. Birim değerleri yine kodda değil asset'te; önerilen değerler
+  `OrduMenu.UnitSpecs` gibi fraksiyon başına bir tabloda.
+- Ordu kurma fazına fraksiyon seçimi eklenir: istemci `(fraksiyon, sayılar)` gönderir; ağda bölük
+  `(fraksiyonIndeksi, birimIndeksi)` taşır. `ArmyRules.IsValid` fraksiyonun limitleriyle doğrular.
+- Bölük kodu değişmez: davranış zaten tanımdan okunuyor. İmza birimler de mevcut alanlarla ifade edilmeli;
+  yeni alan gerekirse (örn. "kargı hattını kırar") genel bir alan olarak eklenir, `if (fraksiyon == …)` yazılmaz.
+
+**Model boru hattı:** Tüm modeller Mixamo iskeletli, kemik adları aynı → **animasyon klipleri fraksiyonlar
+arasında paylaşılır**; yeni fraksiyon için sadece mesh + silah gerekir. `VatBaker`'a birim başına
+"klip kaynağı" (başka bir modelin FBX'i) eklenecek. Rol başına bir klip seti hazırlanır (kargı saldırısı,
+iki elli kılıç, arbalet, uzun yay); bugünkü genel Mixamo kombolarının yerine.
+
+**Sıra:** (1) Mevcut 5 birim = Osmanlı (Test_Piyade → Azap, Kargılı → Azap mızraklı, + Akıncı);
+(2) ikinci fraksiyon tek başına (öneri **Habsburg**: Osmanlı'ya en net zıt kimlik), Osmanlı–Habsburg dengesi
+bot testiyle oturur; (3) Fransa; (4) İngiltere; (5+) aday havuzdan, her seferinde **bir** fraksiyon.
+Her adım: modeller → VAT → değerler → bot testi → playtest.
 
 ---
 
