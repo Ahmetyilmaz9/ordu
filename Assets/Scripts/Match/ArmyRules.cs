@@ -8,24 +8,32 @@ public static class ArmyRules
     public const float RowGap = 18f; // 3 sıra: 53, 71, 89 m — harita (100) içinde kalır
     public const float BattalionGap = 4f;
 
-    // Güven sınırı: istemciden gelen ordu. Tip sayısı tutmalı, toplam 1..Slots, tip başına limit aşılmamalı.
-    public static bool IsValid(byte[] counts, int[] maxSlots)
+    // Güven sınırı: istemciden gelen ordu. Tip sayısı tutmalı, toplam 1..Slots, tip başına min–max aralığında.
+    public static bool IsValid(byte[] counts, int[] maxSlots, int[] minSlots = null)
     {
         if (counts == null || counts.Length != maxSlots.Length) return false;
+        if (minSlots != null && minSlots.Length != maxSlots.Length) return false;
         int total = 0;
         for (int i = 0; i < counts.Length; i++)
         {
             if (counts[i] > maxSlots[i]) return false;
+            if (minSlots != null && counts[i] < minSlots[i]) return false;
             total += counts[i];
         }
         return total > 0 && total <= Slots;
     }
 
-    // Süre biterse ya da bot için: limitlere uyarak tipleri sırayla birer birer ekle.
-    public static byte[] Default(int[] maxSlots)
+    // Süre biterse ya da bot için: önce zorunlular, sonra limitlere uyarak tipleri sırayla birer birer ekle.
+    public static byte[] Default(int[] maxSlots, int[] minSlots = null)
     {
         var counts = new byte[maxSlots.Length];
         int total = 0;
+        if (minSlots != null)
+            for (int i = 0; i < counts.Length; i++)
+            {
+                counts[i] = (byte)Mathf.Min(minSlots[i], maxSlots[i]);
+                total += counts[i];
+            }
         bool added = true;
         while (total < Slots && added)
         {

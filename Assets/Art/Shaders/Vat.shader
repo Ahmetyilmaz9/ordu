@@ -1,5 +1,7 @@
 // VAT asker shader'ı: vertex konumu/normali pişmiş dokudan okunur (SV_VertexID = sütun, _Anim = satır).
 // Instancing: her asker kendi _Anim'ini taşır (satır, sonraki satır, ara oran). Takım rengi bölük başına.
+// Takım rengi sadece maskenin beyaz olduğu yerlere (kumaş) uygulanır: orada dokunun parlaklığı korunur,
+// rengi takım rengine döner. Maske yoksa (siyah) model kendi renginde kalır. Maskeler: <doku>_TeamMask.png.
 Shader "Ordu/VAT"
 {
     Properties
@@ -9,7 +11,8 @@ Shader "Ordu/VAT"
         _PosTex ("VAT konum", 2D) = "black" {}
         _NrmTex ("VAT normal", 2D) = "black" {}
         _TeamColor ("Takım rengi", Color) = (1, 1, 1, 1)
-        _TeamTint ("Takım rengi oranı", Range(0, 1)) = 0.35
+        _TeamMask ("Takım maskesi (beyaz = takım rengi)", 2D) = "black" {}
+        _TeamTint ("Takım rengi gücü", Range(0, 1)) = 1
     }
 
     SubShader
@@ -20,6 +23,7 @@ Shader "Ordu/VAT"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_TeamMask); SAMPLER(sampler_TeamMask);
         TEXTURE2D(_PosTex);
         TEXTURE2D(_NrmTex);
 
@@ -90,7 +94,9 @@ Shader "Ordu/VAT"
             half4 frag(Varyings i) : SV_Target
             {
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
-                albedo = lerp(albedo, albedo * _TeamColor.rgb * 1.6, _TeamTint);
+                half mask = SAMPLE_TEXTURE2D(_TeamMask, sampler_TeamMask, i.uv).r * _TeamTint;
+                half lum = dot(albedo, half3(0.3, 0.59, 0.11));
+                albedo = lerp(albedo, saturate(lum * 2.2 * _TeamColor.rgb), mask);
                 float3 n = normalize(i.normalWS);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 half ndl = saturate(dot(n, light.direction));

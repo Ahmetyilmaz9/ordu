@@ -10,6 +10,7 @@ public class UnitDefinition : ScriptableObject
 
     [Header("Ordu kurma")]
     public int maxSlots = 3; // tip başına slot limiti (puan bütçesi yerine)
+    public int minSlots = 0; // zorunlu adet (komutan: 1)
 
     [Header("Bölük")]
     public int soldierCount = 100;
@@ -54,6 +55,16 @@ public class UnitDefinition : ScriptableObject
     public int shootingRanks = 0;            // ateş eden saf sayısı; 0 = hepsi (okçu tepeden atar)
     public float firearmMoraleMultiplier = 1f; // barut kuralı: tüfek kaybı 2 kat moral kırar
 
+    // Komutan (ileride mehter): yakındaki dost bölüklere bonus; bu bölük sahadan çıkınca bütün ordu ceza yer.
+    [Header("Aura (auraRadius 0 = yok)")]
+    public float auraRadius = 0f;                  // m; dost bölük merkezine uzaklık
+    public bool auraOnlyInCombat = true;           // sadece bu bölük çarpışırken (komutan); false = hep (mehter)
+    public float auraAttackMultiplier = 1f;        // yakın dövüş ve salvo kayıpları ×
+    public float auraMoraleFactor = 1f;            // moral kayıpları ×
+    [Header("Sahadan çıkınca bütün orduya (0 = yok)")]
+    public float lossArmyShock = 0f;               // tek seferlik moral kaybı (disiplin böler)
+    public float lossArmyCeilingDrop = 0f;         // kalıcı moral tavanı düşüşü
+
     [Header("Yorgunluk (0-1 / sn)")]
     public float staminaDrainPerSec = 1f / 40f; // tam yorgunluğa 40 sn koşu
     public float staminaRegenPerSec = 1f / 60f;
@@ -64,4 +75,5 @@ public class UnitDefinition : ScriptableObject
     public float soldierScale = 0.8f;
     public Vector3 soldierShape = Vector3.one; // siluet: uzaktan tipi okutan oran (kargı uzun, süvari uzun gövde)
     public VatModel vat;                       // varsa asker modeli (animasyonlu); yoksa siluet çizilir
+    public float bannerScale = 1f;             // bayrak boyu (komutan büyük: rakip tanıyıp avlayabilsin)
 }

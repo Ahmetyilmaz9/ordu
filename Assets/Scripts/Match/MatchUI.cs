@@ -61,6 +61,7 @@ public class MatchUI : MonoBehaviour
         };
         if (team >= 0 && phase < MatchPhase.Battle) title += $"\nSen: {MatchManager.TeamNames[team]}";
         GUI.Label(new Rect(Screen.width * 0.5f - 300f, 10f, 600f, 60f), title, center);
+        LeaderLostBanner(team);
 
         if (team < 0 || ready && phase <= MatchPhase.Deploy)
         {
@@ -74,27 +75,54 @@ public class MatchUI : MonoBehaviour
             match.DeployReadyRpc();
     }
 
+    // Komutan düştü duyurusu: maske değişince 6 sn ekranda (kendi komutanın kırmızı, rakibinki yeşil).
+    byte seenLeaderLost;
+    float leaderLostUntil;
+    string leaderLostText;
+    Color leaderLostColor;
+
+    void LeaderLostBanner(int team)
+    {
+        byte mask = match.LeaderLostMask.Value;
+        byte fresh = (byte)(mask & ~seenLeaderLost);
+        if (fresh != 0)
+        {
+            seenLeaderLost = mask;
+            int lost = (fresh & 1) != 0 ? 0 : 1;
+            bool mine = lost == team;
+            leaderLostText = team < 0 ? $"{MatchManager.TeamNames[lost]} KOMUTANI DÜŞTÜ!"
+                : mine ? "KOMUTANIN DÜŞTÜ! Ordunun morali çöküyor" : "DÜŞMAN KOMUTANI DÜŞTÜ!";
+            leaderLostColor = mine ? new Color(1f, 0.35f, 0.3f) : new Color(0.4f, 1f, 0.4f);
+            leaderLostUntil = Time.time + 6f;
+        }
+        if (Time.time > leaderLostUntil) return;
+        var style = new GUIStyle(center) { fontSize = 28 };
+        GUI.color = leaderLostColor;
+        GUI.Label(new Rect(Screen.width * 0.5f - 400f, Screen.height * 0.22f, 800f, 50f), leaderLostText, style);
+        GUI.color = Color.white;
+    }
+
     void ArmyPanel()
     {
         var units = match.Roster.units;
-        int[] max = match.MaxSlots();
-        counts ??= ArmyRules.Default(max);
+        int[] max = match.MaxSlots(), min = match.MinSlots();
+        counts ??= ArmyRules.Default(max, min);
 
         int total = 0;
         foreach (byte c in counts) total += c;
 
-        GUILayout.BeginArea(new Rect(20f, 80f, 320f, 60f + units.Length * 30f), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(20f, 80f, 340f, 60f + units.Length * 30f), GUI.skin.box);
         GUILayout.Label($"Slot: {total}/{ArmyRules.Slots}");
         for (int i = 0; i < units.Length; i++)
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label($"{units[i].displayName} ({units[i].soldierCount})", GUILayout.Width(150f));
-            if (GUILayout.Button("−", GUILayout.Width(30f)) && counts[i] > 0) counts[i]--;
-            GUILayout.Label($"{counts[i]} / {max[i]}", GUILayout.Width(50f));
+            if (GUILayout.Button("−", GUILayout.Width(30f)) && counts[i] > min[i]) counts[i]--;
+            GUILayout.Label(min[i] > 0 ? $"{counts[i]} (zorunlu)" : $"{counts[i]} / {max[i]}", GUILayout.Width(70f));
             if (GUILayout.Button("+", GUILayout.Width(30f)) && counts[i] < max[i] && total < ArmyRules.Slots) counts[i]++;
             GUILayout.EndHorizontal();
         }
-        GUI.enabled = ArmyRules.IsValid(counts, max);
+        GUI.enabled = ArmyRules.IsValid(counts, max, min);
         if (GUILayout.Button("Hazır")) match.SubmitArmyRpc(counts);
         GUI.enabled = true;
         GUILayout.EndArea();

@@ -7,4 +7,5 @@ public class UnitRoster : ScriptableObject
 {
     public UnitDefinition[] units;
     public Material smokeMaterial; // barut dumanı (bölük başına tek bulut)
+    public Material flagMaterial, poleMaterial; // bölük bayrağı (Ordu/Flag), takım renginde
 }

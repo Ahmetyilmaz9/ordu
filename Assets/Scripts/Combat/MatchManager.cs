@@ -28,6 +28,7 @@ public class MatchManager : NetworkBehaviour
     public readonly NetworkVariable<byte> ReadyMask = new NetworkVariable<byte>();       // bit t = takım t hazır
     public readonly NetworkVariable<ulong> Owner0 = new NetworkVariable<ulong>(ulong.MaxValue);
     public readonly NetworkVariable<ulong> Owner1 = new NetworkVariable<ulong>(ulong.MaxValue);
+    public readonly NetworkVariable<byte> LeaderLostMask = new NetworkVariable<byte>(); // bit t = takım t'nin komutanı düştü
 
     public UnitRoster Roster => roster;
 
@@ -62,12 +63,26 @@ public class MatchManager : NetworkBehaviour
         return max;
     }
 
+    public int[] MinSlots()
+    {
+        var min = new int[roster.units.Length];
+        for (int i = 0; i < min.Length; i++) min[i] = roster.units[i].minSlots;
+        return min;
+    }
+
+    // Sunucu: orduya ceza veren bir bölük (komutan) sahadan çıktı; iki istemci de duyurur.
+    public static void ServerLeaderLost(byte team)
+    {
+        Debug.Log($"[Maç] {TeamNames[team]} komutanı düştü: bütün orduya moral cezası");
+        if (Current != null) Current.LeaderLostMask.Value |= (byte)(1 << team);
+    }
+
     [Rpc(SendTo.Server)]
     public void SubmitArmyRpc(byte[] counts, RpcParams rpcParams = default)
     {
         int team = spawner.TeamOf(rpcParams.Receive.SenderClientId);
         // Güven sınırı: istemciden gelen ordu kurallara uymalı.
-        if (Phase.Value != MatchPhase.ArmySelect || team < 0 || !ArmyRules.IsValid(counts, MaxSlots())) return;
+        if (Phase.Value != MatchPhase.ArmySelect || team < 0 || !ArmyRules.IsValid(counts, MaxSlots(), MinSlots())) return;
         armies[team] = counts;
         ReadyMask.Value |= (byte)(1 << team);
     }
@@ -95,14 +110,14 @@ public class MatchManager : NetworkBehaviour
             case MatchPhase.Waiting:
                 if (!spawner.HasTeam(0) || !spawner.HasTeam(1)) return;
                 for (int t = 0; t < 2; t++)
-                    if (spawner.IsBot(t)) armies[t] = ArmyRules.Default(MaxSlots());
+                    if (spawner.IsBot(t)) armies[t] = ArmyRules.Default(MaxSlots(), MinSlots());
                 Enter(MatchPhase.ArmySelect, armySelectSeconds);
                 break;
 
             case MatchPhase.ArmySelect:
                 if (!bothReady && !timeUp) return;
                 for (int t = 0; t < 2; t++)
-                    spawner.SpawnArmy((byte)t, armies[t] ?? ArmyRules.Default(MaxSlots())); // süre bittiyse varsayılan
+                    spawner.SpawnArmy((byte)t, armies[t] ?? ArmyRules.Default(MaxSlots(), MinSlots())); // süre bittiyse varsayılan
                 Enter(MatchPhase.Deploy, deploySeconds);
                 break;
 

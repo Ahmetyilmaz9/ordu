@@ -35,9 +35,13 @@ Material:
         m_Texture: {fileID: 2919827484350085075}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _TeamMask:
+        m_Texture: {fileID: 2800000, guid: bb103fbbd2e5b2743b5fc99c8981322b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _TeamTint: 0.35
+    - _TeamTint: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
@@ -212,9 +216,13 @@ Material:
         m_Texture: {fileID: 2919827484350085075}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _TeamMask:
+        m_Texture: {fileID: 2800000, guid: 57f16e4af50c5b94d9fa2a56bb7a04f3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _TeamTint: 0.35
+    - _TeamTint: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
@@ -478,9 +486,13 @@ Material:
         m_Texture: {fileID: 2919827484350085075}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _TeamMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _TeamTint: 0.35
+    - _TeamTint: 1
     m_Colors:
     - _BaseColor: {r: 0.70141065, g: 0.5657283, b: 0.38109177, a: 1}
     - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
@@ -521,9 +533,13 @@ Material:
         m_Texture: {fileID: 2919827484350085075}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _TeamMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _TeamTint: 0.35
+    - _TeamTint: 1
     m_Colors:
     - _BaseColor: {r: 0.880825, g: 0.8911432, b: 0.9063317, a: 1}
     - _TeamColor: {r: 1, g: 1, b: 1, a: 1}

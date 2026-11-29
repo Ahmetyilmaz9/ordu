@@ -89,7 +89,24 @@ public static class VatBaker
         Directory.CreateDirectory(OutDir);
         foreach (var u in Units) Bake(u);
         AssetDatabase.SaveAssets();
+        LinkShared();
+        TeamVisuals.Apply();
         Debug.Log("[VAT] bitti");
+    }
+
+    // Kendi modeli olmayan birimler başka birimin VAT'ını kullanır (komutan = sipahi modeli, büyük bayrakla ayrışır).
+    static readonly (string unit, string vatOf)[] Shared = { ("Komutan", "Sipahi") };
+
+    public static void LinkShared()
+    {
+        foreach (var (unit, vatOf) in Shared)
+        {
+            var def = AssetDatabase.LoadAssetAtPath<UnitDefinition>(UnitsDir + unit + ".asset");
+            var vat = AssetDatabase.LoadAssetAtPath<VatModel>(OutDir + vatOf + "_VAT.asset");
+            if (def == null || vat == null) continue;
+            def.vat = vat;
+            EditorUtility.SetDirty(def);
+        }
     }
 
     // Gömülü dokuları model klasörüne çıkar; materyaller onlara bağlansın.

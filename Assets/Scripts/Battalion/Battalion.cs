@@ -36,6 +36,23 @@ public class Battalion : NetworkBehaviour
     public readonly NetworkVariable<MoraleState> Status = new NetworkVariable<MoraleState>();
     public readonly NetworkVariable<byte> MoralePercent = new NetworkVariable<byte>(100);
     public readonly NetworkVariable<short> BannerSlot = new NetworkVariable<short>(); // sancaktar
+    public readonly NetworkVariable<bool> Inspired = new NetworkVariable<bool>(); // bir auranın içinde (etikette gösterilir)
+
+    // Sunucu: bu karede etkiyen aura (CombatSystem her kare yazar; en güçlüsü geçerli, üst üste binmez).
+    public float AuraAttack { get; private set; } = 1f;
+    public float AuraMorale { get; private set; } = 1f;
+
+    public void ServerSetAura(float attack, float moraleFactor)
+    {
+        AuraAttack = attack;
+        AuraMorale = moraleFactor;
+        bool on = attack > 1f || moraleFactor < 1f;
+        if (Inspired.Value != on) Inspired.Value = on;
+    }
+
+    // Aura veriyor mu: komutan sadece kendisi çarpışırken (ve kaçmıyorken).
+    public bool AuraActive => definition.auraRadius > 0f && !IsRouting && AliveCount > 0
+                              && (!definition.auraOnlyInCombat || InCombat.Value);
 
     Vector3 destination;
     Quaternion finalFacing;
@@ -213,7 +230,28 @@ public class Battalion : NetworkBehaviour
     }
 
     // Sunucu: moral kaybı (disiplin böler).
-    public void ServerMoraleHit(float amount) => morale -= amount / Mathf.Max(0.1f, definition.discipline);
+    // Aura moral kayıplarını hafifletir (toparlanmaya dokunmaz).
+    public void ServerMoraleHit(float amount) => morale -= amount * AuraMorale / Mathf.Max(0.1f, definition.discipline);
+
+    // Sunucu: bölük sahadan çıkıyor (hepsi öldü ya da kaçıp kenardan çıktı). Komutansa bütün ordu ceza yer.
+    public void ServerLeaveField()
+    {
+        if (definition.lossArmyShock > 0f || definition.lossArmyCeilingDrop > 0f)
+        {
+            foreach (var other in All)
+                if (other != this && other.Team.Value == Team.Value)
+                    other.ServerArmyBlow(definition.lossArmyShock, definition.lossArmyCeilingDrop);
+            MatchManager.ServerLeaderLost(Team.Value);
+        }
+        NetworkObject.Despawn();
+    }
+
+    // Ordu geneli darbe: tek seferlik şok (aura hafifletmez, komutan zaten yok) + kalıcı tavan düşüşü.
+    void ServerArmyBlow(float shock, float ceilingDrop)
+    {
+        moraleCeiling = Mathf.Max(0f, moraleCeiling - ceilingDrop);
+        morale = Mathf.Min(morale, moraleCeiling) - shock / Mathf.Max(0.1f, definition.discipline);
+    }
 
     void UpdateMorale(float dt)
     {
@@ -353,7 +391,7 @@ public class Battalion : NetworkBehaviour
         // Kaçan bölük harita kenarına varınca sahadan çıkar (zaferde yok sayılır).
         Vector3 p = transform.position;
         if (IsRouting && Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.z)) >= MapHalfSize - 1f)
-            NetworkObject.Despawn();
+            ServerLeaveField();
     }
 
     void Move(bool running, float dt)

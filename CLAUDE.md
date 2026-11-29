@@ -105,7 +105,7 @@ Kaçan hiç vurmaz; temas sürdükçe kovalayan onu arkadan vurur ve ×1,5 koval
 
 **Sancaktar (komutan yerine):** her bölükte ön safın ortasındaki slot. Ölürse bölük
 moral şoku yer, ön saftan biri sancağı devralır (şok tek seferlik). Bit maskesinde
-sadece özel anlamlı bir indeks — ek sistem yok. Ordu seviyesinde general yok (v1).
+sadece özel anlamlı bir indeks — ek sistem yok. Ordu seviyesinde komutan: bkz. M8c.
 
 **Barut kuralı:** Ateşli silahlar orantısız moral hasarı verir. Tüfek salvosu 30
 kayıp verir ama 60 kayıp kadar moral kırar. Tüfek, kayıp tablosunda değil kaçan
@@ -318,7 +318,7 @@ işaret etsin. Maliyeti bugün bir gün, sonra bir ay.
 
 ### v1'e GİRMEYECEKLER
 Replay/izleyici (mimari sayesinde sonra kolay) · ranked/ELO · hava durumu/gün-gece ·
-2v2 ve üstü · topçu (M9+) · ordu seviyesinde general
+2v2 ve üstü · topçu (M9+) · *(ordu seviyesinde general → M8c "Komutan" olarak v1'e alındı)*
 
 ---
 
@@ -502,8 +502,14 @@ VAT pipeline, minyon modelleri, duman, LOD.
 > Çizim: `Shaders/Vat.shader` (konum+normal dokudan, gölge atar/alır), `BattalionView` asker başına klip
 > seçer: dövüş Attack, salvo Fire, hareket Walk/Run, ölünce Die + 30 sn ceset. `vat` boşsa siluet çizilir.
 > Test aracı: istemci `-autoshot <klasör>` → kamerayı gezdirip 6 sn'de bir ekran görüntüsü (`Match/AutoShot`).
-> Kestirmeler: takım rengi sadece %35 ton (modeller kırmızı ağırlıklı, yakın dövüşte takımlar zor seçiliyor);
-> piyade/kargılı/okçu Attack klipleri genel Mixamo kombosu (kargı savruluyor); VAT asset'leri metin YAML ~140 MB;
+> **Takım rengi + bayrak: yapıldı (2026-11-29, build'de test edildi).** Takım rengi sadece maskenin beyaz
+> olduğu yerlere (kumaş) uygulanır: dokunun parlaklığı korunur, rengi takım rengine döner. Maske
+> `<doku>_TeamMask.png`; yoksa **Ordu → Modeller → Takım Görselleri** dokudan otomatik üretir (doygun
+> kırmızı/mavi = kumaş), varsa dokunmaz → modelci Blender'da elle düzeltir (`Docs/Modelci_Rehberi.md`).
+> Yay maskesi elle siyah yapıldı (bordo cilalı yay mavi olmasın). Bayrak: sancaktarın elinde direk + takım
+> renginde dalgalanan bez (`Shaders/Flag.shader`, `BattalionView.DrawFlag`, materyaller `Roster`'da); rüzgâr
+> haritada tek yön. Kestirme: bayrak gölge atmıyor, amblem yok (düz renk).
+> Kestirmeler: piyade/kargılı/okçu Attack klipleri genel Mixamo kombosu (kargı savruluyor); VAT asset'leri metin YAML ~140 MB;
 > sunucu build'i de VAT dokularını taşıyor; LOD yok (tüm askerler tam model).
 
 **Model teslim şartları (VAT için):**
@@ -515,6 +521,30 @@ VAT pipeline, minyon modelleri, duman, LOD.
 - Animasyon klipleri (aynı iskelet, isimler sabit): `Idle`, `Walk`, `Run`, `Attack` (döngü),
   `Fire` (sadece okçu/tüfekli), `Die` (bir kez, yerde biter). Döngüler dikişsiz; 30 fps yeterli.
 - Silah modele gömülü (ayrı obje değil). Kemik değil sadece vertex animasyonu gerekir; IK/rig gerekmez.
+
+### M8c — Komutan *(kullanıcı isteğiyle v1'e alındı, 2026-11-30)*
+Her orduda **zorunlu ve tek** bir komutan bölüğü (ağır süvari muhafızı, ~30 atlı, 10 slottan biri).
+Risk–ödül: bonusu almak için komutanı savaşa sokmak gerekir; kaybedersen bütün ordu kırılganlaşır.
+Sıkışmış rakibe "genel hücum" ya da kendi son direnişin bu kararla oynanır.
+
+- **Aura (sadece komutan savaşırken):** komutan bölüğü çarpışmadayken ve kaçmıyorken, belli yarıçaptaki
+  dost bölükler (kendisi dahil) yakın dövüş ve salvo gücü ×1,15, moral kaybı ×0,7 alır. Geride bekleyen
+  komutan bonus vermez. Birden çok aura üst üste binmez (en güçlüsü geçerli).
+- **Komutanın düşmesi:** muhafız bölüğü sahadan çıkınca (son asker öldü **ya da** kaçıp harita kenarından
+  çıktı) komutan düşmüş sayılır: bütün dost bölüklere tek seferlik moral şoku + kalıcı moral tavanı düşüşü.
+  Maç kaybedilmez ama ordu kırılgan kalır. İki oyuncuya da duyurulur.
+- **Veri:** davranış genel alanlarla (`UnitDefinition`): `minSlots`, `auraRadius`, `auraOnlyInCombat`,
+  `auraAttackMultiplier`, `auraMoraleFactor`, `lossArmyShock`, `lossArmyCeilingDrop`, `bannerScale`.
+  `if (komutan)` yok; ileride **Mehter** aynı alanlarla gelir (`auraOnlyInCombat = false`, savaşmaz).
+- **İlk sürümde yok:** aktif "Genel Hücum" yeteneği, botun komutanı akıllıca kullanması (bot onu da
+  diğerleri gibi saldırtır). Önce pasif aura + düşme cezası playtest'te denenir.
+
+> **Yapıldı, build'de bot maçıyla test edildi (2026-11-30).** `Data/Units/Komutan.asset` (roster indeksi 5,
+> sipahi VAT'ını paylaşır: `VatBaker.Shared`), **Ordu → Denge → Eksik Birimleri Roster'a Ekle**. Aura
+> `CombatSystem.UpdateAuras` (her kare, sunucu) → `Battalion.AuraAttack/AuraMorale`; etiket "★ komutan"
+> (`Inspired`). Düşme: `Battalion.ServerLeaveField` (ölüm ve kenardan kaçış aynı yol) →
+> `MatchManager.LeaderLostMask` → `MatchUI` 6 sn duyuru. Başlangıç değerleri: yarıçap 40 m, ×1,15 saldırı,
+> ×0,7 moral kaybı, düşünce −30 moral şoku ve −15 tavan. Denge playtest'te oturacak.
 
 ### M9+ — Topçu
 **Ayrı bir sistem, v1'e girmemeli.** Sabit konum, kurulum süresi, minimum menzil,

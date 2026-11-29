@@ -232,6 +232,11 @@ public static class OrduMenu
         Check(!ArmyRules.IsValid(new byte[] { 4, 0, 0, 0, 0 }, max), "tip limiti aşıldı: geçersiz");
         Check(!ArmyRules.IsValid(new byte[] { 0, 0, 0, 0, 0 }, max), "boş ordu: geçersiz");
         Check(!ArmyRules.IsValid(new byte[] { 1, 1 }, max) && !ArmyRules.IsValid(null, max), "yanlış uzunluk/null: geçersiz");
+        int[] min = { 0, 0, 0, 0, 1 };
+        Check(!ArmyRules.IsValid(new byte[] { 3, 3, 2, 1, 0 }, max, min), "zorunlu birim (komutan) yoksa: geçersiz");
+        Check(ArmyRules.IsValid(new byte[] { 3, 3, 2, 1, 1 }, max, min), "zorunlu birim varsa: geçerli");
+        var withMin = ArmyRules.Default(new[] { 3, 3, 3, 3, 1 }, min);
+        Check(withMin[4] == 1 && ArmyRules.IsValid(withMin, new[] { 3, 3, 3, 3, 1 }, min), "varsayılan ordu zorunluyu içerir");
         var def = ArmyRules.Default(max);
         Check(ArmyRules.IsValid(def, max) && def[0] + def[1] + def[2] + def[3] + def[4] == 10, "varsayılan ordu 10 slot ve geçerli");
         Check(ArmyRules.Default(new[] { 1, 1 }).Length == 2 && ArmyRules.Default(new[] { 1, 1 })[0] == 1, "limit yetmezse olduğu kadar");
@@ -324,7 +329,42 @@ public static class OrduMenu
             d.chargeImpact = 0.02f;
             d.antiChargeFront = 0.7f; // önden şarjın %70'i saldırana döner: süvariye duvar
         }),
+        // M8c: zorunlu, tek. Küçük ağır süvari muhafızı; savaşırken yakındakilere aura, düşerse bütün ordu ceza yer.
+        ("Komutan", d =>
+        {
+            d.unitId = "komutan"; d.displayName = "Komutan";
+            d.minSlots = 1; d.maxSlots = 1;
+            d.soldierCount = 30; d.defaultWidth = 10; d.slotSpacing = 2f;
+            d.walkSpeed = 4f; d.runSpeed = 8.5f; d.staminaDrainPerSec = 1f / 35f;
+            d.meleeAttack = 50f; d.meleeDefense = 40f; d.weaponDamage = 34f; d.armorPiercing = 12f; d.armor = 60f;
+            d.hitPoints = 130f; d.mounted = true; d.discipline = 1.6f;
+            d.chargeImpact = 0.15f;
+            d.soldierScale = 1.1f; d.sightRange = 80f;
+            d.auraRadius = 40f; d.auraOnlyInCombat = true;
+            d.auraAttackMultiplier = 1.15f; d.auraMoraleFactor = 0.7f;
+            d.lossArmyShock = 30f; d.lossArmyCeilingDrop = 15f;
+            d.bannerScale = 1.5f;
+        }),
     };
+
+    // Roster'a eksik birimleri ekle (sahneyi yeniden kurmadan). Sıra UnitSpecs sırası; mevcut indeksler değişmez.
+    [MenuItem("Ordu/Denge/Eksik Birimleri Roster'a Ekle")]
+    public static void AddMissingUnits()
+    {
+        var roster = AssetDatabase.LoadAssetAtPath<UnitRoster>(RosterPath);
+        var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+        var list = new System.Collections.Generic.List<UnitDefinition>(roster.units);
+        foreach (var (asset, configure) in UnitSpecs)
+        {
+            if (list.Exists(u => u != null && u.name == asset)) continue;
+            list.Add(Unit(asset, material, configure));
+            Debug.Log("[Ordu] birim eklendi: " + asset);
+        }
+        roster.units = list.ToArray();
+        EditorUtility.SetDirty(roster);
+        VatBaker.LinkShared();
+        AssetDatabase.SaveAssets();
+    }
 
     // Yumuşak kenarlı duman kartı: kod üretir, PNG olarak kaydeder; materyal Sprites/Default (saydam, her pipeline'da).
     static Material SmokeMaterial()
@@ -382,6 +422,7 @@ public static class OrduMenu
             { "Tufekli",     (PrimitiveType.Cylinder, new Vector3(0.65f, 0.9f, 0.65f)) },
             { "Sipahi",      (PrimitiveType.Cube, new Vector3(0.7f, 1.3f, 1.8f)) },
             { "Kargili",     (PrimitiveType.Cube, new Vector3(0.45f, 1.7f, 0.45f)) },
+            { "Komutan",     (PrimitiveType.Cube, new Vector3(0.8f, 1.5f, 2.0f)) },
         };
 
     static UnitDefinition Unit(string name, Material material, System.Action<UnitDefinition> configure)

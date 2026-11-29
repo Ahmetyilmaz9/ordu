@@ -140,6 +140,8 @@ public class BattalionView : MonoBehaviour
         if (drawn == 0) return;
 
         Color team = Selected ? Color.Lerp(TeamColor, Color.white, 0.45f) : TeamColor;
+        if (banner >= 0 && banner < count && alive.Get(banner))
+            DrawFlag(positions[banner], vat != null ? looks[banner] : facing, team);
         if (vat != null)
         {
             props.SetColor(TeamColorId, team);
@@ -207,6 +209,61 @@ public class BattalionView : MonoBehaviour
     }
 
     static int Fallback(int clip, int other) => clip >= 0 ? clip : other;
+
+    // Bölük bayrağı: sancaktarın sağ elinde direk, tepesinde takım renginde bez. Rüzgâr bütün haritada tek
+    // yönden eser (bayraklar aynı yöne dalgalansın); bez dalgası shader'da.
+    const float PoleHeight = 5f, FlagLength = 1.7f, FlagHeight = 1.1f;
+    static readonly Vector3 Wind = new Vector3(0.8f, 0f, 0.6f);
+    static Mesh flagMesh, poleMesh;
+    MaterialPropertyBlock flagProps;
+
+    void DrawFlag(Vector3 bearer, Quaternion look, Color team)
+    {
+        var roster = battalion.Roster;
+        if (roster.flagMaterial == null || roster.poleMaterial == null) return;
+        flagMesh ??= BuildFlagMesh();
+        poleMesh ??= Resources.GetBuiltinResource<Mesh>("Cylinder.fbx"); // 2 m boy, 1 m çap, merkezde
+        flagProps ??= new MaterialPropertyBlock();
+        flagProps.SetColor(TeamColorId, team);
+
+        float k = battalion.Definition.bannerScale; // komutan bayrağı büyük
+        Vector3 hand = bearer + look * new Vector3(0.35f, 0f, 0.15f);
+        var bounds = new Bounds(transform.position, Vector3.one * (Battalion.MapHalfSize * 2f));
+        Graphics.RenderMesh(new RenderParams(roster.poleMaterial) { worldBounds = bounds },
+            poleMesh, 0, Matrix4x4.TRS(hand + Vector3.up * (PoleHeight * k * 0.5f), Quaternion.identity, new Vector3(0.06f * k, PoleHeight * k * 0.5f, 0.06f * k)));
+        var top = hand + Vector3.up * (PoleHeight * k - 0.1f);
+        Graphics.RenderMesh(new RenderParams(roster.flagMaterial) { worldBounds = bounds, matProps = flagProps },
+            flagMesh, 0, Matrix4x4.TRS(top, Quaternion.FromToRotation(Vector3.right, Wind.normalized), Vector3.one * k));
+    }
+
+    // Bez: x = direkten uzaklık (0..FlagLength), y = tepeden aşağı (0..−FlagHeight). Dalga için ızgara.
+    static Mesh BuildFlagMesh()
+    {
+        const int nx = 12, ny = 4;
+        var v = new Vector3[(nx + 1) * (ny + 1)];
+        var uv = new Vector2[v.Length];
+        var n = new Vector3[v.Length];
+        for (int y = 0; y <= ny; y++)
+            for (int x = 0; x <= nx; x++)
+            {
+                int i = y * (nx + 1) + x;
+                v[i] = new Vector3(FlagLength * x / nx, -FlagHeight * y / ny, 0f);
+                uv[i] = new Vector2((float)x / nx, 1f - (float)y / ny);
+                n[i] = Vector3.forward;
+            }
+        var tris = new int[nx * ny * 6];
+        int t = 0;
+        for (int y = 0; y < ny; y++)
+            for (int x = 0; x < nx; x++)
+            {
+                int a = y * (nx + 1) + x, b = a + 1, c = a + nx + 1, d = c + 1;
+                tris[t++] = a; tris[t++] = b; tris[t++] = c;
+                tris[t++] = b; tris[t++] = d; tris[t++] = c;
+            }
+        var mesh = new Mesh { name = "Flag", vertices = v, uv = uv, normals = n, triangles = tris };
+        mesh.bounds = new Bounds(new Vector3(FlagLength * 0.5f, -FlagHeight * 0.5f, 0f), new Vector3(FlagLength + 1f, FlagHeight + 1f, 1f));
+        return mesh;
+    }
 
     // Temastaki düşman bölüklerin, bizim dikdörtgene yakın hayattaki askerleri (kare başına bir kez).
     Obb foeObb;
@@ -350,6 +407,7 @@ public class BattalionView : MonoBehaviour
                        + (battalion.InCombat.Value ? "⚔ " : "") + (battalion.Running.Value ? "koşu " : "")
                        + $"yorgunluk %{100 - battalion.StaminaPercent.Value}";
         if (battalion.IsRanged) state += battalion.HoldFire.Value ? " · ATEŞİ TUT" : " · ateş serbest";
+        if (battalion.Inspired.Value) state += " · ★ komutan";
         string text = $"{(Selected ? "▶ " : "")}{battalion.Definition.displayName} {battalion.AliveCount}\n{formation}\n{state}";
         float top = Screen.height - screen.y - 30f;
         GUI.Label(new Rect(screen.x - 100f, top, 200f, 60f), text, labelStyle);

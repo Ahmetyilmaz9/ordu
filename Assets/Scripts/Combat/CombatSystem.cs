@@ -29,6 +29,7 @@ public class CombatSystem : MonoBehaviour
         var all = Battalion.All;
         contactsThisFrame.Clear();
         fighting.Clear();
+        UpdateAuras(all);
 
         for (int i = 0; i < all.Count; i++)
         for (int j = i + 1; j < all.Count; j++)
@@ -80,8 +81,27 @@ public class CombatSystem : MonoBehaviour
             if (b.InCombat.Value != inCombat) b.InCombat.Value = inCombat;
             if (b.AliveCount == 0) dead.Add(b);
         }
-        foreach (var b in dead) b.NetworkObject.Despawn();
+        foreach (var b in dead) b.ServerLeaveField();
         dead.Clear();
+    }
+
+    // Aura: aktif kaynağın yarıçapındaki dost bölükler (kaynak dahil) bonus alır; en güçlüsü geçerli.
+    // InCombat bir önceki karenin sonucu — bir kare gecikme önemsiz.
+    static void UpdateAuras(List<Battalion> all)
+    {
+        foreach (var b in all)
+        {
+            float attack = 1f, morale = 1f;
+            foreach (var source in all)
+            {
+                if (source.Team.Value != b.Team.Value || !source.AuraActive) continue;
+                float r = source.Definition.auraRadius;
+                if ((source.transform.position - b.transform.position).sqrMagnitude > r * r) continue;
+                attack = Mathf.Max(attack, source.Definition.auraAttackMultiplier);
+                morale = Mathf.Min(morale, source.Definition.auraMoraleFactor);
+            }
+            b.ServerSetAura(attack, morale);
+        }
     }
 
     // Temas cephesi: kenar boyunca çakışan uzunluk kaç askerin gerçekten dövüştüğünü belirler.
@@ -102,7 +122,7 @@ public class CombatSystem : MonoBehaviour
         float fatigue = (0.5f + 0.5f * attacker.Stamina01) * Morale.AttackFactor(attacker.Status.Value);
         float vulnerable = (defender.IsTransitioning ? transitionVulnerability : 1f)
                            * (defender.IsRouting ? pursuitMultiplier : 1f);
-        return CombatMath.MeleeKillsPerSec(fighters, attacker.Definition, defender.Definition) * fatigue
+        return CombatMath.MeleeKillsPerSec(fighters, attacker.Definition, defender.Definition) * fatigue * attacker.AuraAttack
                * CombatMath.SideMultiplier(sideOnDefender, defender.Type.Value) * vulnerable;
     }
 
@@ -164,7 +184,7 @@ public class CombatSystem : MonoBehaviour
         int width = Formation.EffectiveWidth(shooter.Type.Value, shooter.FormationWidth.Value, shooter.SoldierCount.Value);
         int shooters = CombatMath.Shooters(shooter.AliveCount, width, def.shootingRanks);
         float kills = CombatMath.VolleyKills(shooters, def, target.Definition, distance)
-                      * Morale.AttackFactor(shooter.Status.Value)
+                      * Morale.AttackFactor(shooter.Status.Value) * shooter.AuraAttack
                       * CombatMath.SideMultiplier(side, target.Type.Value)
                       * (target.IsTransitioning ? transitionVulnerability : 1f);
 
