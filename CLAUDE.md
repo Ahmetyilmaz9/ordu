@@ -669,6 +669,16 @@ Her adım: modeller → VAT → değerler → bot testi → playtest.
 
 ---
 
+## LAN'da iki kişi oynamak (playtest)
+Doğrulandı (2026-12-01): sunucu kodda `0.0.0.0` dinler (`NetworkBootstrap`), sahnedeki adres önemsiz.
+1. Bir bilgisayar sunucuyu açar: `Builds/Server/OrduServer.exe` (bot yok → iki oyuncu bekler). İlk açılışta
+   Windows Güvenlik Duvarı sorar: **Özel ağlar** için izin ver.
+2. İki oyuncu `Builds/Client/Ordu.exe` açar, kutuya sunucunun yerel IP'sini yazar (`ipconfig` → IPv4,
+   örn. `192.168.1.104`). Sunucuyu açan kişi de kendi istemcisiyle aynı IP'ye (ya da `127.0.0.1`) bağlanır.
+3. Bota karşı: `OrduServer.exe -bot`.
+
+---
+
 ## 6. Çalışma Şekli
 
 - Türkçe, doğrudan ve resmi olmayan dil
