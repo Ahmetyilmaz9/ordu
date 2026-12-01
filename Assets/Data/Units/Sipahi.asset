@@ -20,8 +20,9 @@ MonoBehaviour:
   soldierCount: 50
   defaultWidth: 10
   slotSpacing: 2
-  walkSpeed: 4
-  runSpeed: 9
+  walkSpeed: 3
+  runSpeed: 8.5
+  acceleration: 3
   formationChangeTime: 4.5
   transitionSpeedFactor: 0.4
   meleeAttack: 45

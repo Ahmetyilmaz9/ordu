@@ -64,6 +64,7 @@ public class Battalion : NetworkBehaviour
     public const float MeleePenetration = 3f;   // hatlar bu kadar iç içe geçebilir (kutu kenarında durmasın)
     public const float AutoChargeDistance = 35f; // saldırıda yakın dövüşçü hedefe bu kadar kala kendiliğinden koşar
     bool autoCharge;
+    float currentSpeed; // sunucu: hızlanma/yavaşlama ile gerçek yürüyüş hızı
     float stamina = 1f;
     float morale = 100f, moraleCeiling = 100f;
     float recentLosses; // hızlı kayıp şoku için, zamanla söner
@@ -196,7 +197,7 @@ public class Battalion : NetworkBehaviour
     public bool IsReloading => NetworkManager != null && NetworkManager.ServerTime.Time < ReloadEndTime.Value;
 
     // Sunucu: salvo atıldı; doldurma başlar, istemciler kozmetik efekti çizer.
-    public void ServerFired(Vector3 targetPosition)
+    public void ServerFired(Battalion target)
     {
         ReloadEndTime.Value = NetworkManager.ServerTime.Time + definition.reloadTime;
 
@@ -204,11 +205,17 @@ public class Battalion : NetworkBehaviour
         var observers = new List<ulong>();
         foreach (ulong clientId in NetworkManager.ConnectedClientsIds)
             if (NetworkObject.IsNetworkVisibleTo(clientId)) observers.Add(clientId);
-        if (observers.Count > 0) VolleyRpc(targetPosition, RpcTarget.Group(observers, RpcTargetUse.Temp));
+        if (observers.Count > 0)
+            VolleyRpc(target.NetworkObject, target.transform.position, RpcTarget.Group(observers, RpcTargetUse.Temp));
     }
 
+    // Hedef istemcide görünmüyorsa (sis) mermiler sadece konuma gider.
     [Rpc(SendTo.SpecifiedInParams)]
-    void VolleyRpc(Vector3 targetPosition, RpcParams rpcParams) => GetComponent<BattalionView>().ShowVolley(targetPosition);
+    void VolleyRpc(NetworkObjectReference target, Vector3 targetPosition, RpcParams rpcParams)
+    {
+        target.TryGet(out NetworkObject obj);
+        GetComponent<BattalionView>().ShowVolley(obj != null ? obj.GetComponent<BattalionView>() : null, targetPosition);
+    }
 
     // Sunucu: savaş sistemi bir askeri öldürür (bölüğün ağdan kalkmasını CombatSystem yapar).
     // moraleMultiplier: barut kuralı — tüfekle ölen asker daha çok moral kırar.
@@ -387,6 +394,7 @@ public class Battalion : NetworkBehaviour
 
         if (!IsRouting) FollowAttackTarget(dt);
         if (moving) Move(runningNow, dt);
+        else currentSpeed = 0f;
 
         // Kaçan bölük harita kenarına varınca sahadan çıkar (zaferde yok sayılır).
         Vector3 p = transform.position;
@@ -418,11 +426,15 @@ public class Battalion : NetworkBehaviour
         }
 
         // Geçişte (formasyon değişimi) yavaş.
-        float speed = (running ? definition.runSpeed : definition.walkSpeed)
-                      * (IsTransitioning ? definition.transitionSpeedFactor : 1f);
-        Vector3 step = toTarget / distance * Mathf.Min(speed * dt, distance);
+        float targetSpeed = (running ? definition.runSpeed : definition.walkSpeed)
+                            * (IsTransitioning ? definition.transitionSpeedFactor : 1f);
+        // Hızlanma ve varışta yavaşlama (kütle hissi). Saldırıda hedefe frenlemeden girer (şarj).
+        float accel = Mathf.Max(0.1f, definition.acceleration), brake = accel * 1.5f;
+        if (AttackTarget == null) targetSpeed = Mathf.Min(targetSpeed, Mathf.Sqrt(2f * brake * distance) + 0.3f);
+        currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, (targetSpeed > currentSpeed ? accel : brake) * dt);
+        Vector3 step = toTarget / distance * Mathf.Min(currentSpeed * dt, distance);
 
-        if (BlockedByEnemy(transform.position + step, step)) return; // temas: içine giremez, geri çekilebilir
+        if (BlockedByEnemy(transform.position + step, step)) { currentSpeed = 0f; return; } // temas: içine giremez
         transform.position += step;
         ServerSpeed = step.magnitude / dt;
     }

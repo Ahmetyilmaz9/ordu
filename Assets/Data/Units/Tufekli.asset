@@ -20,8 +20,9 @@ MonoBehaviour:
   soldierCount: 100
   defaultWidth: 25
   slotSpacing: 1.5
-  walkSpeed: 2.5
-  runSpeed: 4.5
+  walkSpeed: 1.4
+  runSpeed: 3.8
+  acceleration: 1.4
   formationChangeTime: 4.5
   transitionSpeedFactor: 0.4
   meleeAttack: 20
@@ -43,6 +44,7 @@ MonoBehaviour:
   missileArmorPiercing: 60
   shootingRanks: 2
   firearmMoraleMultiplier: 2
+  missileSpeed: 350
   auraRadius: 0
   auraOnlyInCombat: 1
   auraAttackMultiplier: 1

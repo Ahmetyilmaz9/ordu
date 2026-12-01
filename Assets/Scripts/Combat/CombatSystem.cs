@@ -9,7 +9,6 @@ public class CombatSystem : MonoBehaviour
 {
     [SerializeField] float contactMargin = 1f;   // bu kadar yakın dikdörtgenler temasta sayılır
     [SerializeField] float transitionVulnerability = 1.5f; // formasyon değiştiren bölük daha çok kayıp verir
-    [SerializeField] float fireArcDegrees = 60f;
     [SerializeField] float pursuitMultiplier = 1.5f; // kaçan bölüğü kovalayan daha çok öldürür  // menzilli bölük ancak önündeki bu açıya ateş eder
 
     NetworkManager nm;
@@ -18,6 +17,14 @@ public class CombatSystem : MonoBehaviour
     readonly HashSet<(ulong, ulong)> contactsThisFrame = new HashSet<(ulong, ulong)>();
     readonly List<Battalion> dead = new List<Battalion>();
     readonly HashSet<Battalion> fighting = new HashSet<Battalion>();
+
+    // Havadaki salvolar: kayıp mermi hedefe varınca uygulanır (ok ~2 sn; oyuncu oku görür, sonra adam düşer).
+    struct Volley
+    {
+        public Battalion victim; public (ulong, ulong) key; public float kills, center, moraleMultiplier, at;
+        public HitSide side;
+    }
+    readonly List<Volley> inFlight = new List<Volley>();
 
     void Awake() => nm = GetComponent<NetworkManager>();
 
@@ -71,6 +78,7 @@ public class CombatSystem : MonoBehaviour
         // Menzilli: yakın dövüşte olmayan atıcılar salvo atar (oklar/kurşunlar replike edilmez).
         foreach (var shooter in all)
             if (shooter.IsRanged && !fighting.Contains(shooter)) TryFire(shooter, all);
+        LandVolleys();
 
         contacts.Clear();
         contacts.UnionWith(contactsThisFrame);
@@ -158,7 +166,7 @@ public class CombatSystem : MonoBehaviour
         {
             Vector3 toFocus = focus.transform.position - shooter.transform.position;
             toFocus.y = 0f;
-            if (toFocus.magnitude <= def.range && Vector3.Angle(shooter.transform.forward, toFocus) <= fireArcDegrees)
+            if (toFocus.magnitude <= def.range && Vector3.Angle(shooter.transform.forward, toFocus) <= CombatMath.FireArcDegrees)
             {
                 target = focus;
                 distance = toFocus.magnitude;
@@ -171,7 +179,7 @@ public class CombatSystem : MonoBehaviour
             Vector3 to = t.transform.position - shooter.transform.position;
             to.y = 0f;
             float d = to.magnitude;
-            if (d > distance || Vector3.Angle(shooter.transform.forward, to) > fireArcDegrees) continue;
+            if (d > distance || Vector3.Angle(shooter.transform.forward, to) > CombatMath.FireArcDegrees) continue;
             distance = d;
             target = t;
         }
@@ -188,8 +196,25 @@ public class CombatSystem : MonoBehaviour
                       * CombatMath.SideMultiplier(side, target.Type.Value)
                       * (target.IsTransitioning ? transitionVulnerability : 1f);
 
-        ApplyKills(target, (target.NetworkObjectId, shooter.NetworkObjectId), kills, side, center, def.firearmMoraleMultiplier);
-        shooter.ServerFired(target.transform.position);
+        inFlight.Add(new Volley
+        {
+            victim = target, key = (target.NetworkObjectId, shooter.NetworkObjectId), kills = kills, side = side,
+            center = center, moraleMultiplier = def.firearmMoraleMultiplier, at = Time.time + def.FlightTime(distance),
+        });
+        shooter.ServerFired(target);
+    }
+
+    void LandVolleys()
+    {
+        for (int i = inFlight.Count - 1; i >= 0; i--)
+        {
+            var v = inFlight[i];
+            if (Time.time < v.at) continue;
+            inFlight.RemoveAt(i);
+            // shortcut: hedef bu sürede yer değiştirmiş olsa da salvo isabet eder (bölük ~2 sn'de 3–8 m gider).
+            if (v.victim != null && v.victim.IsSpawned && v.victim.AliveCount > 0)
+                ApplyKills(v.victim, v.key, v.kills, v.side, v.center, v.moraleMultiplier);
+        }
     }
 
     void ApplyKills(Battalion victim, (ulong, ulong) key, float kills, HitSide side, float contactCenter,

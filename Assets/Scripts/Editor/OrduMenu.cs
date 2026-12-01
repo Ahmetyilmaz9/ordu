@@ -286,6 +286,7 @@ public static class OrduMenu
         ("Test_Piyade", d =>
         {
             d.unitId = "piyade"; d.displayName = "Piyade";
+            d.walkSpeed = 1.5f; d.runSpeed = 4f; d.acceleration = 1.5f; // düzenli yürüyüş temposu
             d.meleeAttack = 30f; d.meleeDefense = 30f; d.weaponDamage = 25f; d.armorPiercing = 5f; d.armor = 20f;
             d.discipline = 0.9f; d.chargeImpact = 0.05f;
         }),
@@ -293,26 +294,29 @@ public static class OrduMenu
         {
             d.unitId = "okcu"; d.displayName = "Okçu";
             d.soldierCount = 120; d.defaultWidth = 24;
+            d.walkSpeed = 1.6f; d.runSpeed = 4.2f; d.acceleration = 1.6f; // hafif
             d.meleeAttack = 15f; d.meleeDefense = 10f; d.weaponDamage = 15f; d.armorPiercing = 0f; d.armor = 10f; // yakında çaresiz
             d.discipline = 0.7f; d.chargeImpact = 0.03f;
-            d.range = 70f; d.reloadTime = 3f; d.shootingRanks = 0;                         // sürekli
+            d.range = 70f; d.reloadTime = 3f; d.shootingRanks = 0; d.missileSpeed = 40f;   // sürekli, ok ~2 sn uçar
             d.missileAccuracy = 0.12f; d.missileDamage = 22f; d.missileArmorPiercing = 0f; // zayıf, zırhta erir
         }),
         ("Tufekli", d =>
         {
             d.unitId = "tufekli"; d.displayName = "Tüfekli";
             d.soldierCount = 100; d.defaultWidth = 25;
+            d.walkSpeed = 1.4f; d.runSpeed = 3.8f; d.acceleration = 1.4f;
             d.meleeAttack = 20f; d.meleeDefense = 15f; d.weaponDamage = 20f; d.armorPiercing = 5f; d.armor = 25f; // yakında çöker
             d.discipline = 1.3f; d.chargeImpact = 0.03f;
             d.range = 50f; d.reloadTime = 18f; d.shootingRanks = 2;                         // aralıklı
             d.missileAccuracy = 0.3f; d.missileDamage = 40f; d.missileArmorPiercing = 60f; // yıkıcı, zırh deler
             d.firearmMoraleMultiplier = 2f; // barut kuralı
+            d.missileSpeed = 350f;          // kurşun: neredeyse anında
         }),
         ("Sipahi", d =>
         {
             d.unitId = "sipahi"; d.displayName = "Sipahi";
             d.soldierCount = 50; d.defaultWidth = 10; d.slotSpacing = 2f; // atlı, seyrek
-            d.walkSpeed = 4f; d.runSpeed = 9f; d.staminaDrainPerSec = 1f / 30f;
+            d.walkSpeed = 3f; d.runSpeed = 8.5f; d.acceleration = 3f; d.staminaDrainPerSec = 1f / 30f; // yürüyüş = tırıs
             d.meleeAttack = 45f; d.meleeDefense = 30f; d.weaponDamage = 32f; d.armorPiercing = 10f; d.armor = 45f;
             d.mounted = true; d.discipline = 1.1f;
             d.chargeImpact = 0.15f; // 10 cephe × 9 m/sn × 0,15 ≈ 13 ölü tek darbede
@@ -323,7 +327,7 @@ public static class OrduMenu
         {
             d.unitId = "kargili"; d.displayName = "Kargılı";
             d.soldierCount = 180; d.defaultWidth = 30;
-            d.walkSpeed = 2.2f; d.runSpeed = 4f;
+            d.walkSpeed = 1.3f; d.runSpeed = 3.4f; d.acceleration = 1.2f; // ağır blok, yavaş
             d.meleeAttack = 25f; d.meleeDefense = 40f; d.weaponDamage = 28f; d.armorPiercing = 8f; d.armor = 35f;
             d.bonusVsMounted = 25f;   // atlıya karşı saldırı ve hasar bonusu
             d.chargeImpact = 0.02f;
@@ -335,7 +339,7 @@ public static class OrduMenu
             d.unitId = "komutan"; d.displayName = "Komutan";
             d.minSlots = 1; d.maxSlots = 1;
             d.soldierCount = 30; d.defaultWidth = 10; d.slotSpacing = 2f;
-            d.walkSpeed = 4f; d.runSpeed = 8.5f; d.staminaDrainPerSec = 1f / 35f;
+            d.walkSpeed = 3f; d.runSpeed = 8f; d.acceleration = 3f; d.staminaDrainPerSec = 1f / 35f;
             d.meleeAttack = 50f; d.meleeDefense = 40f; d.weaponDamage = 34f; d.armorPiercing = 12f; d.armor = 60f;
             d.hitPoints = 130f; d.mounted = true; d.discipline = 1.6f;
             d.chargeImpact = 0.15f;

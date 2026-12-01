@@ -21,6 +21,8 @@ public class BattalionView : MonoBehaviour
 
     Battalion battalion;
     Vector3[] positions;
+    Vector3[] velocities;   // asker başına hız: kalkış ve duruş yumuşak (ışınlanma/kayma yok)
+    Vector3 groupVelocity;  // bölüğün görünen hızı (ağdan gelen konumdan, yumuşatılmış)
     Vector2[] jitter;
     float[] speedFactor, phase;
     Matrix4x4[] matrices;
@@ -34,8 +36,7 @@ public class BattalionView : MonoBehaviour
     Vector4[] anim;
     float lastFire = -999f;
     int clipIdle, clipWalk, clipRun, clipAttack, clipFire, clipDie;
-    LineRenderer volley;
-    float volleyHideTime;
+    LineRenderer rangeArc; // seçiliyken menzil yayı
     Vector3 lastCenter;
     readonly System.Collections.Generic.List<Vector3> nearFoes = new System.Collections.Generic.List<Vector3>();
 
@@ -61,6 +62,7 @@ public class BattalionView : MonoBehaviour
 
         float dt = Time.deltaTime, t = Time.time;
         bool marching = (transform.position - lastCenter).sqrMagnitude > 0.0004f;
+        if (dt > 0f) groupVelocity = Vector3.Lerp(groupVelocity, (transform.position - lastCenter) / dt, Mathf.Min(1f, dt * 5f));
         lastCenter = transform.position;
         var alive = battalion.Alive.Value;
         var obb = battalion.GetObb();
@@ -96,7 +98,7 @@ public class BattalionView : MonoBehaviour
             // Kendi yeri: slot + sabit küçük sapma (kusursuz kutu olmasın).
             Vector3 home = battalion.SlotWorldPosition(i) + transform.rotation * new Vector3(jitter[i].x, 0f, jitter[i].y) * spread;
             Vector3 target = home;
-            float speed = def.runSpeed * 1.5f * speedFactor[i];
+            float speed = def.runSpeed * 1.15f * speedFactor[i]; // yerine yetişmek için koşudan biraz fazlası
             bool engaged = false;
             Quaternion look = facing;
 
@@ -119,11 +121,17 @@ public class BattalionView : MonoBehaviour
                 else target = home + transform.forward * PressForward; // arka saf öne yüklenir
             }
 
+            // Asker kendi yerini yay gibi takip eder: bölükle aynı hızda yürür + aradaki farkı kapatır;
+            // hız ve ivme sınırlı → kalkışta saflar dalga dalga hareketlenir, dururken kayarak değil yavaşlayarak durur.
             Vector3 before = positions[i];
-            positions[i] = Vector3.MoveTowards(positions[i], target, speed * dt);
+            Vector3 desired = (engaged ? Vector3.zero : groupVelocity) + (target - positions[i]) * (FollowGain * speedFactor[i]);
+            desired = Vector3.ClampMagnitude(desired, speed);
+            float agility = engaged ? 12f : def.acceleration * SoldierAgility; // dövüşte hamleler çevik
+            velocities[i] = Vector3.MoveTowards(velocities[i], desired, agility * dt);
+            positions[i] += velocities[i] * dt;
             if (vat != null)
             {
-                float moved = dt > 0f ? (positions[i] - before).magnitude / dt : 0f;
+                float moved = velocities[i].magnitude;
                 Vector3 step = positions[i] - before; step.y = 0f;
                 // Yürürken gittiği yöne, dururken bölüğün/rakibin yönüne bakar.
                 if (!engaged && moved > 0.3f && step.sqrMagnitude > 1e-6f) look = Quaternion.LookRotation(step);
@@ -141,7 +149,7 @@ public class BattalionView : MonoBehaviour
             Vector3 s = i == banner ? scale * 1.8f : scale;
             matrices[drawn++] = Matrix4x4.TRS(positions[i] + up + Vector3.up * bob, look, s);
         }
-        if (volley != null && Time.time > volleyHideTime) volley.enabled = false;
+        UpdateRangeArc();
         if (drawn == 0) return;
 
         // Sıkı sınır kutusu (askerlerin gerçek yeri): ekran dışındaki bölük ve gölgesi çizilmez.
@@ -194,6 +202,7 @@ public class BattalionView : MonoBehaviour
     void Allocate(int count, UnitDefinition def)
     {
         positions = new Vector3[count];
+        velocities = new Vector3[count];
         matrices = new Matrix4x4[count];
         jitter = new Vector2[count];
         speedFactor = new float[count];
@@ -229,6 +238,9 @@ public class BattalionView : MonoBehaviour
             clipDie = vat.IndexOf(VatModel.Die);
         }
     }
+
+    // Asker takibi: fark başına hız (1/sn) ve askerin bölüğe göre ne kadar çevik olduğu (ivme çarpanı).
+    const float FollowGain = 1.6f, SoldierAgility = 3f;
 
     // LOD eşikleri (m, kamera → bölüğün en yakın noktası). Gölge zaten URP'de 50 m'de biter; ötesine hiç göndermeyiz.
     const float LodNear = 35f, LodMid = 70f, LodFar = 130f, ShadowRange = 55f;
@@ -329,26 +341,86 @@ public class BattalionView : MonoBehaviour
         return best < float.MaxValue;
     }
 
-    // Salvo efekti: tamamen kozmetik, sunucu kaybı zaten çözdü.
-    // shortcut: çizgi; ok yağmuru ve bölük dumanı M8'de.
-    public void ShowVolley(Vector3 target)
+    // Salvo efekti: tamamen kozmetik, sunucu kaybı zaten çözdü (mermi varınca). Atan askerlerden (tüfekte ön
+    // saflar) hedef bölüğün askerlerine mermiler; isabet dağınıklığı mesafeyle büyür. Sayı görsel için sınırlı.
+    const int MaxVisualShots = 80;
+
+    public void ShowVolley(BattalionView targetView, Vector3 targetPosition)
     {
-        if (!enabled) return;
+        if (!enabled || positions == null) return;
         lastFire = Time.time;
-        if (volley == null)
+        var def = battalion.Definition;
+        bool firearm = def.firearmMoraleMultiplier > 1f;
+        if (firearm) Smoke();
+
+        var alive = battalion.Alive.Value;
+        int count = battalion.SoldierCount.Value;
+        int width = Formation.EffectiveWidth(battalion.Type.Value, battalion.FormationWidth.Value, count);
+        int firing = def.shootingRanks > 0 ? Mathf.Min(count, width * def.shootingRanks) : count; // ön saflar
+        int shots = Mathf.Min(MaxVisualShots, CombatMath.Shooters(battalion.AliveCount, width, def.shootingRanks));
+        var material = def.soldierMaterial;
+        for (int k = 0; k < shots; k++)
         {
-            volley = new GameObject("Volley").AddComponent<LineRenderer>();
-            volley.widthMultiplier = 0.6f;
-            volley.material = battalion.Definition.soldierMaterial;
-            var block = new MaterialPropertyBlock();
-            block.SetColor(BaseColorId, battalion.Definition.firearmMoraleMultiplier > 1f ? Color.white : Color.yellow);
-            volley.SetPropertyBlock(block);
+            int slot = Random.Range(0, firing);
+            for (int tries = 0; tries < 6 && !alive.Get(slot); tries++) slot = Random.Range(0, count);
+            if (!alive.Get(slot)) continue;
+            Vector3 from = positions[slot] + Vector3.up * 1.4f + transform.forward * 0.4f;
+            Vector3 aim = targetView != null && targetView.RandomSoldier(out Vector3 p) ? p : targetPosition;
+            float distance = Vector3.Distance(from, aim);
+            Vector2 miss = Random.insideUnitCircle * (0.8f + distance * 0.04f);
+            Vector3 to = aim + new Vector3(miss.x, firearm ? 1.1f : 0f, miss.y); // kurşun göğüs hizası, ok yere
+            Projectiles.Fire(material, from, to, def.FlightTime(distance) * Random.Range(0.92f, 1.08f), firearm);
         }
-        Vector3 lift = Vector3.up * 1.5f;
-        volley.SetPositions(new[] { transform.position + lift, target + lift });
-        volley.enabled = true;
-        volleyHideTime = Time.time + 0.4f;
-        if (battalion.Definition.firearmMoraleMultiplier > 1f) Smoke();
+    }
+
+    // Rastgele hayattaki bir askerin (istemcideki) yeri: mermiler bölüğün geneline dağılsın.
+    public bool RandomSoldier(out Vector3 position)
+    {
+        position = default;
+        if (positions == null || !battalion.IsSpawned) return false;
+        var alive = battalion.Alive.Value;
+        for (int tries = 0; tries < 8; tries++)
+        {
+            int i = Random.Range(0, positions.Length);
+            if (!alive.Get(i)) continue;
+            position = positions[i];
+            return true;
+        }
+        return false;
+    }
+
+    // Menzil yayı: sadece seçili atıcıda. Bölüğe bağlı (yerel koordinat) → bölükle birlikte döner/kayar.
+    // Merkezden menzil yarıçapında, önde ±FireArcDegrees; iki kenar çizgisiyle kapalı yelpaze.
+    void UpdateRangeArc()
+    {
+        bool show = Selected && battalion.IsRanged && !battalion.IsRouting;
+        if (!show)
+        {
+            if (rangeArc != null) rangeArc.enabled = false;
+            return;
+        }
+        if (rangeArc == null)
+        {
+            rangeArc = new GameObject("RangeArc").AddComponent<LineRenderer>();
+            rangeArc.transform.SetParent(transform, false);
+            rangeArc.useWorldSpace = false;
+            rangeArc.loop = true;
+            rangeArc.widthMultiplier = 0.35f;
+            rangeArc.material = new Material(battalion.Roster.smokeMaterial) { mainTexture = Texture2D.whiteTexture };
+            rangeArc.startColor = rangeArc.endColor = new Color(1f, 0.9f, 0.4f, 0.55f);
+            float range = battalion.Definition.range;
+            const int steps = 40;
+            var points = new Vector3[steps + 2];
+            points[0] = Vector3.up * 0.2f;
+            for (int k = 0; k <= steps; k++)
+            {
+                float a = Mathf.Lerp(-CombatMath.FireArcDegrees, CombatMath.FireArcDegrees, k / (float)steps) * Mathf.Deg2Rad;
+                points[k + 1] = new Vector3(Mathf.Sin(a) * range, 0.2f, Mathf.Cos(a) * range);
+            }
+            rangeArc.positionCount = points.Length;
+            rangeArc.SetPositions(points);
+        }
+        rangeArc.enabled = true;
     }
 
     // Ölüm efekti: düşen askerin ayağından küçük toz bulutu (atlıda büyük). Bütün bölükler TEK parçacık
@@ -356,18 +428,26 @@ public class BattalionView : MonoBehaviour
     static ParticleSystem dust;
     public static int DustParticles => dust != null ? dust.particleCount : 0; // ölçüm için
 
+    static Material dustMaterial;
+
     void DeathDust(Vector3 at, bool mounted)
     {
-        var material = battalion.Roster.smokeMaterial;
-        if (material == null) return;
-        if (dust == null) dust = CreateDust(material);
+        dustMaterial ??= battalion.Roster.smokeMaterial;
+        if (mounted) EmitDust(at, 2.6f, 5);
+        else EmitDust(at, 1.6f, 3);
+    }
+
+    // Paylaşılan toz (ölüm, ok/kurşun düşmesi). Materyal ilk görünen bölüğün roster'ından.
+    public static void EmitDust(Vector3 at, float size, int n)
+    {
+        if (dustMaterial == null && Views.Count > 0) dustMaterial = Views[0].battalion.Roster.smokeMaterial;
+        if (dustMaterial == null) return;
+        if (dust == null) dust = CreateDust(dustMaterial);
         var p = new ParticleSystem.EmitParams
         {
             position = at + Vector3.up * 0.3f,
             applyShapeToPosition = true,
         };
-        int n = mounted ? 5 : 3;
-        float size = mounted ? 2.6f : 1.6f;
         for (int k = 0; k < n; k++)
         {
             p.startSize = size * Random.Range(0.7f, 1.3f);
@@ -470,7 +550,6 @@ public class BattalionView : MonoBehaviour
 
     void OnDestroy()
     {
-        if (volley != null) Destroy(volley.gameObject);
         if (smoke != null) Destroy(smoke.gameObject, 9f); // bulut dağılsın
     }
 

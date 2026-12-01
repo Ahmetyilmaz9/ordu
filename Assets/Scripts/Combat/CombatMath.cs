@@ -85,6 +85,8 @@ public static class CombatMath
     }
 
     // Ateş eden asker sayısı: ön saflar (tüfek) ya da hepsi (okçu, tepeden atar).
+    public const float FireArcDegrees = 60f; // atıcı önündeki bu açıya (her iki yana) ateş eder
+
     public static int Shooters(int alive, int width, int shootingRanks) =>
         shootingRanks <= 0 ? alive : Mathf.Min(alive, width * shootingRanks);
 

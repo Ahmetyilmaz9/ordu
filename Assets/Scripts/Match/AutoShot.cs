@@ -42,6 +42,8 @@ public class AutoShot : MonoBehaviour
             bool close = shot % 2 == 1;
             // Yakın plan: sırayla bir bölük, en çok çarpışanı tercih etmeden basitçe döngü.
             Vector3 target = close ? views[(shot / 2) % views.Length].transform.position : center;
+            // Yakın planda o bölüğü seçili göster (menzil yayı gibi seçim görsellerini de kontrol etmek için).
+            for (int k = 0; k < views.Length; k++) views[k].Selected = close && k == (shot / 2) % views.Length;
             Vector3 offset = close ? new Vector3(9f, 6f, -12f) : new Vector3(0f, 45f, -70f);
             cam.transform.position = target + offset;
             cam.transform.LookAt(target + Vector3.up * (close ? 1f : 0f));

@@ -20,6 +20,7 @@ public class UnitDefinition : ScriptableObject
     [Header("Hareket (m/sn)")]
     public float walkSpeed = 2.5f;
     public float runSpeed = 4.5f;
+    public float acceleration = 1.5f; // m/sn²; kalkışta hızlanma (frenleme ×1,5). Şarj için mesafe gerekir.
 
     [Header("Formasyon")]
     public float formationChangeTime = 4.5f;   // geçiş süresi (sn)
@@ -54,6 +55,10 @@ public class UnitDefinition : ScriptableObject
     public float missileArmorPiercing = 0f;  // isabet başına zırh delen hasar (tüfek yüksek)
     public int shootingRanks = 0;            // ateş eden saf sayısı; 0 = hepsi (okçu tepeden atar)
     public float firearmMoraleMultiplier = 1f; // barut kuralı: tüfek kaybı 2 kat moral kırar
+    public float missileSpeed = 40f;         // m/sn; kayıp mermi varınca düşer (ok ~2 sn uçar, kurşun anında)
+
+    // Mermi uçuş süresi: sunucu kaybı bu kadar geciktirir, istemci mermiyi bu sürede uçurur (ikisi aynı formül).
+    public float FlightTime(float distance) => distance / Mathf.Max(1f, missileSpeed);
 
     // Komutan (ileride mehter): yakındaki dost bölüklere bonus; bu bölük sahadan çıkınca bütün ordu ceza yer.
     [Header("Aura (auraRadius 0 = yok)")]

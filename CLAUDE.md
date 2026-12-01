@@ -123,6 +123,11 @@ bölüklerde kazanır.
   yürür; yön yolda (dönüş hızı sınırıyla) çevrilir, askerler yeni slotlarına akar. Genişlik değişimi
   geçiş sayılmaz; yavaşlatan 4–5 sn'lik geçiş sadece şekil değişiminde (Z/X/C/V).
 - Askerler slota ışınlanmaz, sınırlı hızla **takip eder** (sadece istemci görseli).
+- **Hareket doğallığı (2026-12-01):** bölük hızlanarak kalkar, varışta yavaşlar (`UnitDefinition.acceleration`,
+  frenleme ×1,5); saldırıda frenlemez → şarj için mesafe gerekir. Hızlar düşürüldü (yürüyüş: piyade 1,5,
+  okçu 1,6, tüfekli 1,4, kargılı 1,3, atlı 3 [tırıs] m/sn; koşu 3,4–4,2, atlı 8–8,5). İstemcide asker yerini
+  yay gibi takip eder (bölük hızı + fark × 1,6/sn, hız ve ivme sınırlı; dövüşte çevik) → saflar dalga dalga
+  kalkar, kayarak değil yavaşlayarak durur. Değerler oyuncu denemesiyle oturacak.
 
 ### Savaş çözümü (bölük seviyesinde)
 Tek tek düello simüle edilmez. Sunucu bölük-vs-bölük çözer:
@@ -521,6 +526,13 @@ VAT pipeline, minyon modelleri, duman, LOD.
 > bütün bölükler tek paylaşılan `ParticleSystem`'e `Emit` eder (`BattalionView.DeathDust`), asker başına obje
 > yok, FPS etkisi ölçülemeyecek kadar az. Bilerek hafif. **Arazi kararı (kullanıcı, 2026-12-01):** zemin şimdilik
 > düz gri; savaş mekaniği bitince savaş alanı gerçekçi yapılacak — toz rengi/yoğunluğu o zaman ayarlanır.
+> **Mermi görseli + menzil yayı: yapıldı (2026-12-01).** Sunucu salvo kaybını mermi uçuş süresi kadar geciktirir
+> (`UnitDefinition.missileSpeed`: ok 40 m/sn ≈ 2 sn, kurşun 350 m/sn; `CombatSystem.inFlight`) → adamlar ok
+> düştüğü anda ölür, oyuncu isabeti görür. İstemci (`Projectiles`, tek yönetici, instanced): oklar yüksek yayla
+> uçup yere saplanır (8 sn kalır), kurşunlar kısa sarı iz; atanlar tüfekte ön saflardan, hedefler hedef bölüğün
+> rastgele askerleri + mesafeyle büyüyen dağınıklık; görsel salvo başına en çok 80 mermi. Mermiler ağda yok
+> (`VolleyRpc` hedef bölüğü taşır). **Menzil yayı** sadece seçili atıcıda: merkezden menzil yarıçapında ±60°
+> yelpaze (`CombatMath.FireArcDegrees`, sunucuyla aynı), bölüğe bağlı. Topçu gelince aynı yol kullanılacak.
 > Kestirmeler: piyade/kargılı/okçu Attack klipleri genel Mixamo kombosu (kargı savruluyor); VAT asset'leri metin YAML ~140 MB;
 > sunucu build'i de VAT dokularını taşıyor.
 
@@ -557,6 +569,27 @@ Sıkışmış rakibe "genel hücum" ya da kendi son direnişin bu kararla oynan�
 > (`Inspired`). Düşme: `Battalion.ServerLeaveField` (ölüm ve kenardan kaçış aynı yol) →
 > `MatchManager.LeaderLostMask` → `MatchUI` 6 sn duyuru. Başlangıç değerleri: yarıçap 40 m, ×1,15 saldırı,
 > ×0,7 moral kaybı, düşünce −30 moral şoku ve −15 tavan. Denge playtest'te oturacak.
+
+### M8d — Taktik araçları *(tasarım, 2026-12-01; hareket doğallığı + playtest'ten sonra)*
+**İlke (kullanıcı kararı): oyun taktik yapmaz, oyuncuya araç verir.** "Mohaç düğmesi", "sahte ricat
+emri" gibi hazır manevra yok. Mohaç'ı oyuncu kendisi kurar: ön safı koyar, arkasına topu (ya da tüfekliyi)
+gizler, doğru anda ön safı yanlara açar — topu getirmeyi düşünmek de oyuncunun işi. Bizim işimiz bu
+hareketleri **mümkün, hassas ve zamanlanabilir** kılan araçlar. Her araç genel olmalı, tek bir taktiğe özel değil.
+
+Bugün olanlar: hat/kolon/kare/kama, sağ sürükle hat çizme (yön + genişlik), grup halinde mesafe koruyarak
+gitme, kontrol grupları, saldır/dur/koş/ateşi tut. Eksik olan araçlar:
+
+| Araç | Ne sağlar | Örnek kullanım |
+|---|---|---|
+| **Yönü koruyarak yürü** (ör. Alt + sağ tık) | Bölük cepheyi düşmana dönük tutup yana/geriye yürür (geri yürüyüş yavaş) | Ön safı yanlara açmak, düşmana arkasını dönmeden çekilmek |
+| **Açık / sık düzen** | Asker arası mesafe ×1,6 ↔ ×1: açıkken ok/kurşun/gülleye az kayıp, yakın dövüş ve şarj karşısında zayıf | Topçu ateşi altında dağılmak, sonra temas öncesi sıklaşmak |
+| **Emir sırası** (Shift + sağ tık) | Bir bölüğe ardışık noktalar | Kaçar gibi geri çekilip dönerek tekrar gelmek (sahte ricat), dolanıp kanattan vurmak |
+| **Hazırla → birlikte başlat** | Seçili bölüklere emir verilir ama bekletilir; bir tuşla hepsi aynı anda başlar | Mohaç açılması: iki yarı aynı saniyede yanlara açılır, merkezdeki top/tüfek boşluğa ateş eder |
+| **Grubu şekliyle taşı** | Seçili birden çok bölük göreli düzenini koruyarak sürüklenir (hilal, kademe) | Hilal/kuşatma düzeni, kanatları önde tutmak |
+| **Yerini koru** | Bölük kendiliğinden kovalamaz/şarj etmez, yerinde dövüşür | Tuzak merkezi: düşmanı çeker ama dağılmaz |
+
+Sıra önerisi: yönü koruyarak yürü → açık/sık düzen → emir sırası → hazırla/başlat → grubu şekliyle taşı →
+yerini koru. Her biri ayrı küçük adım, her adımda bot maçı + oyuncu denemesi.
 
 ### M9+ — Topçu
 **Ayrı bir sistem, v1'e girmemeli.** Sabit konum, kurulum süresi, minimum menzil,
