@@ -90,8 +90,29 @@ public static class VatBaker
         foreach (var u in Units) Bake(u);
         AssetDatabase.SaveAssets();
         LinkShared();
+        GenerateLods();
         TeamVisuals.Apply();
         Debug.Log("[VAT] bitti");
+    }
+
+    // LOD: Unity Mesh LOD aynı vertex'leri kullanıp sadece üçgenleri seyreltir → vertex numarası (VAT sütunu)
+    // değişmez, aynı dokular her seviyede çalışır. Seviye BattalionView'da bölüğün kameraya uzaklığından seçilir.
+    public const int LodLevels = 3;
+
+    [MenuItem("Ordu/Modeller/VAT LOD Üret")]
+    public static void GenerateLods()
+    {
+        foreach (var path in AssetDatabase.FindAssets("t:VatModel", new[] { OutDir.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath))
+        {
+            var vat = AssetDatabase.LoadAssetAtPath<VatModel>(path);
+            if (vat == null || vat.mesh == null) continue;
+            MeshLodUtility.GenerateMeshLods(vat.mesh, LodLevels);
+            EditorUtility.SetDirty(vat.mesh);
+            var counts = Enumerable.Range(0, vat.mesh.lodCount)
+                .Select(l => Enumerable.Range(0, vat.mesh.subMeshCount).Sum(s => (long)vat.mesh.GetLod(s, l).indexCount) / 3);
+            Debug.Log($"[VAT] {vat.name}: {vat.mesh.lodCount} LOD, üçgen: {string.Join(" → ", counts)}");
+        }
+        AssetDatabase.SaveAssets();
     }
 
     // Kendi modeli olmayan birimler başka birimin VAT'ını kullanır (komutan = sipahi modeli, büyük bayrakla ayrışır).

@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: Sipahi
   factionId: Faction_Default
   maxSlots: 3
+  minSlots: 0
   soldierCount: 50
   defaultWidth: 10
   slotSpacing: 2
@@ -42,6 +43,12 @@ MonoBehaviour:
   missileArmorPiercing: 0
   shootingRanks: 0
   firearmMoraleMultiplier: 1
+  auraRadius: 0
+  auraOnlyInCombat: 1
+  auraAttackMultiplier: 1
+  auraMoraleFactor: 1
+  lossArmyShock: 0
+  lossArmyCeilingDrop: 0
   staminaDrainPerSec: 0.033333335
   staminaRegenPerSec: 0.016666668
   soldierMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
@@ -49,3 +56,4 @@ MonoBehaviour:
   soldierScale: 1.1
   soldierShape: {x: 0.6363636, y: 1.1818181, z: 1.6363635}
   vat: {fileID: 11400000, guid: 2d499f6da3d94534b8ed39dd9cbaf73f, type: 2}
+  bannerScale: 1

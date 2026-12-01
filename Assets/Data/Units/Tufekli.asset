@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: "T\xFCfekli"
   factionId: Faction_Default
   maxSlots: 3
+  minSlots: 0
   soldierCount: 100
   defaultWidth: 25
   slotSpacing: 1.5
@@ -42,6 +43,12 @@ MonoBehaviour:
   missileArmorPiercing: 60
   shootingRanks: 2
   firearmMoraleMultiplier: 2
+  auraRadius: 0
+  auraOnlyInCombat: 1
+  auraAttackMultiplier: 1
+  auraMoraleFactor: 1
+  lossArmyShock: 0
+  lossArmyCeilingDrop: 0
   staminaDrainPerSec: 0.025
   staminaRegenPerSec: 0.016666668
   soldierMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
@@ -49,3 +56,4 @@ MonoBehaviour:
   soldierScale: 0.8
   soldierShape: {x: 0.8124999, y: 0.5625, z: 0.81249976}
   vat: {fileID: 11400000, guid: ddbda5c4270ce8d4a8952cb5903fdd94, type: 2}
+  bannerScale: 1

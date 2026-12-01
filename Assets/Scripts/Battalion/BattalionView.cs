@@ -79,8 +79,13 @@ public class BattalionView : MonoBehaviour
         {
             if (!alive.Get(i))
             {
+                if (wasAlive[i])
+                {
+                    wasAlive[i] = false;
+                    deathTime[i] = t;
+                    DeathDust(positions[i], def.mounted);
+                }
                 if (vat == null) continue; // siluet: ölen kaybolur
-                if (wasAlive[i]) { wasAlive[i] = false; deathTime[i] = t; }
                 float dead = t - deathTime[i];
                 if (clipDie < 0 || dead > CorpseSeconds) continue;
                 anim[drawn] = vat.Sample(clipDie, dead);
@@ -139,6 +144,17 @@ public class BattalionView : MonoBehaviour
         if (volley != null && Time.time > volleyHideTime) volley.enabled = false;
         if (drawn == 0) return;
 
+        // Sıkı sınır kutusu (askerlerin gerçek yeri): ekran dışındaki bölük ve gölgesi çizilmez.
+        Vector3 lo = matrices[0].GetPosition(), hi = lo;
+        for (int k = 1; k < drawn; k++)
+        {
+            Vector3 p = matrices[k].GetPosition();
+            lo = Vector3.Min(lo, p);
+            hi = Vector3.Max(hi, p);
+        }
+        var bounds = new Bounds((lo + hi) * 0.5f, hi - lo + new Vector3(4f, 6f, 4f)); // asker boyu, kargı, at
+        bounds.center += Vector3.up * 2f;
+
         Color team = Selected ? Color.Lerp(TeamColor, Color.white, 0.45f) : TeamColor;
         if (banner >= 0 && banner < count && alive.Get(banner))
             DrawFlag(positions[banner], vat != null ? looks[banner] : facing, team);
@@ -146,14 +162,20 @@ public class BattalionView : MonoBehaviour
         {
             props.SetColor(TeamColorId, team);
             props.SetVectorArray(AnimId, anim);
+            // LOD: bölüğün kameraya en yakın noktasının uzaklığı. Yakın tam model + gölge; uzak seyrek üçgen, gölgesiz.
+            var cam = Camera.main;
+            float distance = cam != null ? Mathf.Sqrt(bounds.SqrDistance(cam.transform.position)) : 0f;
+            int lod = Mathf.Min(distance < LodNear ? 0 : distance < LodMid ? 1 : distance < LodFar ? 2 : 3, Mathf.Max(0, vat.mesh.lodCount - 1));
+            bool shadows = distance < ShadowRange;
             for (int sub = 0; sub < vat.materials.Length; sub++)
             {
                 var vrp = new RenderParams(vat.materials[sub])
                 {
                     matProps = props,
-                    worldBounds = new Bounds(transform.position, Vector3.one * (Battalion.MapHalfSize * 2f)),
-                    shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On,
+                    worldBounds = bounds,
+                    shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off,
                     receiveShadows = true,
+                    forceMeshLod = lod,
                 };
                 Graphics.RenderMeshInstanced(vrp, vat.mesh, sub, matrices, drawn);
             }
@@ -163,7 +185,7 @@ public class BattalionView : MonoBehaviour
         var rp = new RenderParams(def.soldierMaterial)
         {
             matProps = props,
-            worldBounds = new Bounds(transform.position, Vector3.one * (Battalion.MapHalfSize * 2f)),
+            worldBounds = bounds,
         };
         // shortcut: RenderMeshInstanced çağrı başına 1023 instance sınırlı; 200'lük bölükler için yeterli.
         Graphics.RenderMeshInstanced(rp, def.soldierMesh, 0, matrices, drawn);
@@ -208,6 +230,9 @@ public class BattalionView : MonoBehaviour
         }
     }
 
+    // LOD eşikleri (m, kamera → bölüğün en yakın noktası). Gölge zaten URP'de 50 m'de biter; ötesine hiç göndermeyiz.
+    const float LodNear = 35f, LodMid = 70f, LodFar = 130f, ShadowRange = 55f;
+
     static int Fallback(int clip, int other) => clip >= 0 ? clip : other;
 
     // Bölük bayrağı: sancaktarın sağ elinde direk, tepesinde takım renginde bez. Rüzgâr bütün haritada tek
@@ -228,7 +253,7 @@ public class BattalionView : MonoBehaviour
 
         float k = battalion.Definition.bannerScale; // komutan bayrağı büyük
         Vector3 hand = bearer + look * new Vector3(0.35f, 0f, 0.15f);
-        var bounds = new Bounds(transform.position, Vector3.one * (Battalion.MapHalfSize * 2f));
+        var bounds = new Bounds(hand + Vector3.up * (PoleHeight * k * 0.5f), Vector3.one * (PoleHeight + FlagLength) * k * 2f);
         Graphics.RenderMesh(new RenderParams(roster.poleMaterial) { worldBounds = bounds },
             poleMesh, 0, Matrix4x4.TRS(hand + Vector3.up * (PoleHeight * k * 0.5f), Quaternion.identity, new Vector3(0.06f * k, PoleHeight * k * 0.5f, 0.06f * k)));
         var top = hand + Vector3.up * (PoleHeight * k - 0.1f);
@@ -324,6 +349,66 @@ public class BattalionView : MonoBehaviour
         volley.enabled = true;
         volleyHideTime = Time.time + 0.4f;
         if (battalion.Definition.firearmMoraleMultiplier > 1f) Smoke();
+    }
+
+    // Ölüm efekti: düşen askerin ayağından küçük toz bulutu (atlıda büyük). Bütün bölükler TEK parçacık
+    // sistemini paylaşır (Emit), asker başına obje yok. Kozmetik; sunucu kaybı zaten çözdü.
+    static ParticleSystem dust;
+    public static int DustParticles => dust != null ? dust.particleCount : 0; // ölçüm için
+
+    void DeathDust(Vector3 at, bool mounted)
+    {
+        var material = battalion.Roster.smokeMaterial;
+        if (material == null) return;
+        if (dust == null) dust = CreateDust(material);
+        var p = new ParticleSystem.EmitParams
+        {
+            position = at + Vector3.up * 0.3f,
+            applyShapeToPosition = true,
+        };
+        int n = mounted ? 5 : 3;
+        float size = mounted ? 2.6f : 1.6f;
+        for (int k = 0; k < n; k++)
+        {
+            p.startSize = size * Random.Range(0.7f, 1.3f);
+            p.velocity = new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0.3f, 0.9f), Random.Range(-0.6f, 0.6f));
+            dust.Emit(p, 1);
+        }
+    }
+
+    static ParticleSystem CreateDust(Material material)
+    {
+        var ps = new GameObject("DeathDust").AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main;
+        main.loop = true; // hep çalışır, kendisi yaymaz (emission kapalı); parçacıklar sadece Emit ile gelir
+        main.playOnAwake = false;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(1.5f, 2.5f);
+        main.startColor = new Color(0.45f, 0.36f, 0.25f, 1f); // toprak rengi (gri zeminde seçilsin)
+        main.gravityModifier = 0.05f;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 600;
+        var emission = ps.emission;
+        emission.enabled = false;
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.radius = 0.4f;
+        var fade = ps.colorOverLifetime;
+        fade.enabled = true;
+        var gradient = new Gradient();
+        gradient.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.7f, 0.4f), new GradientAlphaKey(0f, 1f) });
+        fade.color = gradient;
+        var grow = ps.sizeOverLifetime;
+        grow.enabled = true;
+        grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.6f));
+        var drag = ps.limitVelocityOverLifetime;
+        drag.enabled = true;
+        drag.drag = 1.5f;
+        ps.GetComponent<ParticleSystemRenderer>().material = material;
+        ps.Play();
+        return ps;
     }
 
     // Barut dumanı: asker başına değil, bölüğün önünde TEK bulut (seyrek, büyük kartlar → az overdraw).

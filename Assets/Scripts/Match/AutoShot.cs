@@ -3,12 +3,15 @@ using UnityEngine;
 
 // Test aracı: istemci "-autoshot <klasör>" ile açılırsa kamerayı kendisi gezdirir ve belli aralıklarla ekran
 // görüntüsü kaydeder (genel görünüm ↔ bir bölüğe yakın plan). Argüman yoksa hiç oluşmaz.
+// Performans: her aralığın ortalama FPS'ini ve sahadaki asker sayısını <klasör>/fps.csv'ye yazar.
 public class AutoShot : MonoBehaviour
 {
     const float Interval = 6f;
     string dir;
     int shot;
     float next = 8f;
+    int frames;
+    float frameTime;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Create()
@@ -19,6 +22,8 @@ public class AutoShot : MonoBehaviour
         var go = new GameObject("AutoShot");
         go.AddComponent<AutoShot>().dir = args[i + 1];
         Directory.CreateDirectory(args[i + 1]);
+        QualitySettings.vSyncCount = 0;    // ölçüm: ekran tazelemesine kilitlenmesin
+        Application.targetFrameRate = -1;
         DontDestroyOnLoad(go);
     }
 
@@ -42,8 +47,16 @@ public class AutoShot : MonoBehaviour
             cam.transform.LookAt(target + Vector3.up * (close ? 1f : 0f));
         }
 
+        frames++;
+        frameTime += Time.unscaledDeltaTime;
         if (Time.time < next) return;
         next = Time.time + Interval;
+        int soldiers = 0;
+        foreach (var b in Battalion.All) soldiers += b.AliveCount;
+        File.AppendAllText(Path.Combine(dir, "fps.csv"),
+            $"{shot},{(shot % 2 == 1 ? "yakin" : "genel")},{(frames / Mathf.Max(0.001f, frameTime)).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)},{Battalion.All.Count},{soldiers},{BattalionView.DustParticles}\n");
+        frames = 0;
+        frameTime = 0f;
         ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"shot_{shot:000}.png"));
         shot++;
     }

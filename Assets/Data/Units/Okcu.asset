@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: "Ok\xE7u"
   factionId: Faction_Default
   maxSlots: 3
+  minSlots: 0
   soldierCount: 120
   defaultWidth: 24
   slotSpacing: 1.5
@@ -42,6 +43,12 @@ MonoBehaviour:
   missileArmorPiercing: 0
   shootingRanks: 0
   firearmMoraleMultiplier: 1
+  auraRadius: 0
+  auraOnlyInCombat: 1
+  auraAttackMultiplier: 1
+  auraMoraleFactor: 1
+  lossArmyShock: 0
+  lossArmyCeilingDrop: 0
   staminaDrainPerSec: 0.025
   staminaRegenPerSec: 0.016666668
   soldierMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
@@ -49,3 +56,4 @@ MonoBehaviour:
   soldierScale: 0.8
   soldierShape: {x: 0.5, y: 0.625, z: 0.5}
   vat: {fileID: 11400000, guid: 2f22b2eb8b132b64283b42544c1dd1c4, type: 2}
+  bannerScale: 1

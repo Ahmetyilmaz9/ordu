@@ -509,8 +509,20 @@ VAT pipeline, minyon modelleri, duman, LOD.
 > Yay maskesi elle siyah yapıldı (bordo cilalı yay mavi olmasın). Bayrak: sancaktarın elinde direk + takım
 > renginde dalgalanan bez (`Shaders/Flag.shader`, `BattalionView.DrawFlag`, materyaller `Roster`'da); rüzgâr
 > haritada tek yön. Kestirme: bayrak gölge atmıyor, amblem yok (düz renk).
+> **LOD: yapıldı, ölçüldü (2026-12-01).** Unity Mesh LOD (`VatBaker.GenerateLods`, **Ordu → Modeller → VAT
+> LOD Üret**, pişirmede otomatik): aynı vertex'ler, seyreltilmiş üçgenler → VAT dokuları her seviyede geçerli;
+> 4 seviye, en uzakta üçgen ~%12. `BattalionView` bölük başına seçer (kameradan bölüğün en yakın noktasına:
+> <35 m tam, <70, <130, ötesi en sade) + 55 m ötesinde gölge atmaz + sınır kutusu askerlerin gerçek yeri
+> (önceden bütün harita → hiçbir şey kırpılmıyordu). Ölçüm (`-autoshot` artık `fps.csv` yazar, vsync kapalı),
+> 1.900 asker: yerleştirmede ~130 → ~180 FPS, savaşta ~115 → ~140 FPS. Savaşta kalan yük büyük ölçüde CPU
+> (asker başına düello hedefi araması) — gerekirse sonra.
+> Not: ilk ölçümler dizüstü pildeyken alındı (kısılmış); prizde savaşta ~220–300 FPS.
+> **Ölüm efekti: yapıldı (2026-12-01).** Düşen askerin ayağından toprak renginde küçük toz (atlıda büyük);
+> bütün bölükler tek paylaşılan `ParticleSystem`'e `Emit` eder (`BattalionView.DeathDust`), asker başına obje
+> yok, FPS etkisi ölçülemeyecek kadar az. Bilerek hafif. **Arazi kararı (kullanıcı, 2026-12-01):** zemin şimdilik
+> düz gri; savaş mekaniği bitince savaş alanı gerçekçi yapılacak — toz rengi/yoğunluğu o zaman ayarlanır.
 > Kestirmeler: piyade/kargılı/okçu Attack klipleri genel Mixamo kombosu (kargı savruluyor); VAT asset'leri metin YAML ~140 MB;
-> sunucu build'i de VAT dokularını taşıyor; LOD yok (tüm askerler tam model).
+> sunucu build'i de VAT dokularını taşıyor.
 
 **Model teslim şartları (VAT için):**
 - Format: **FBX**, Unity'ye import edilebilir; ölçek 1 birim = 1 m, +Y yukarı, model +Z'ye bakar.
