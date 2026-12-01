@@ -165,6 +165,19 @@ public static class VatBaker
         var srcMeshes = parts.Select(r => r is SkinnedMeshRenderer s ? s.sharedMesh : r.GetComponent<MeshFilter>().sharedMesh).ToList();
         int vertexCount = srcMeshes.Sum(m => m.vertexCount);
 
+        // Ölçek kontrolü: bazı dışa aktarımlar (Blender, cm birimi) modeli 100 kat küçük/büyük getirir. Dinlenme
+        // pozunun boyu insan/at aralığında değilse model 1,75 m'ye ölçeklenir (uyarıyla). Normaller değişmez.
+        float unitScale = 1f;
+        {
+            var rest = Snapshot(parts, vertexCount).p;
+            float height = rest.Max(v => v.y) - rest.Min(v => v.y);
+            if (height < 0.3f || height > 5f)
+            {
+                unitScale = 1.75f / Mathf.Max(height, 1e-5f);
+                Debug.LogWarning($"[VAT] {u.asset}: model boyu {height:F3} m (ölçek hatası, muhtemelen cm) → ×{unitScale:F1} ile 1,75 m'ye ölçeklendi");
+            }
+        }
+
         // Klipler
         var clips = new List<VatModel.Clip>();
         var frames = new List<(Vector3[] p, Vector3[] n)>();
@@ -180,7 +193,9 @@ public static class VatBaker
                 float t = loop ? clip.length * f / n : Mathf.Min(clip.length, f / Fps);
                 clip.SampleAnimation(inst, t);
                 Follow(followers);
-                frames.Add(Snapshot(parts, vertexCount));
+                var snap = Snapshot(parts, vertexCount);
+                if (unitScale != 1f) for (int v = 0; v < snap.p.Length; v++) snap.p[v] *= unitScale;
+                frames.Add(snap);
             }
             if (loop) RemoveDrift(frames, start, n, canon);
             clips.Add(new VatModel.Clip { name = canon, start = start, frames = n, loop = loop });

@@ -526,6 +526,10 @@ VAT pipeline, minyon modelleri, duman, LOD.
 > bütün bölükler tek paylaşılan `ParticleSystem`'e `Emit` eder (`BattalionView.DeathDust`), asker başına obje
 > yok, FPS etkisi ölçülemeyecek kadar az. Bilerek hafif. **Arazi kararı (kullanıcı, 2026-12-01):** zemin şimdilik
 > düz gri; savaş mekaniği bitince savaş alanı gerçekçi yapılacak — toz rengi/yoğunluğu o zaman ayarlanır.
+> **Tüfekli görünmüyordu — düzeltildi (2026-12-02).** Blender'dan gelen `Musketeer.fbx` cm ölçekliydi: asker
+> 1,7 cm boyunda pişmişti (ilk "hepsi görünüyor" testinde gözden kaçtı). `VatBaker` artık dinlenme pozunun
+> boyunu ölçer; 0,3–5 m dışındaysa uyarıyla 1,75 m'ye ölçekler. Yeni modelde bu uyarı çıkarsa dışa aktarma
+> ölçeğine bakılmalı (`Docs/Modelci_Rehberi.md`: Apply Transform, birim = m).
 > **Mermi görseli + menzil yayı: yapıldı (2026-12-01).** Sunucu salvo kaybını mermi uçuş süresi kadar geciktirir
 > (`UnitDefinition.missileSpeed`: ok 40 m/sn ≈ 2 sn, kurşun 350 m/sn; `CombatSystem.inFlight`) → adamlar ok
 > düştüğü anda ölür, oyuncu isabeti görür. İstemci (`Projectiles`, tek yönetici, instanced): oklar yüksek yayla

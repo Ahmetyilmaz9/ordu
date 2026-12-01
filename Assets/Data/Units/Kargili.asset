@@ -44,6 +44,7 @@ MonoBehaviour:
   missileArmorPiercing: 0
   shootingRanks: 0
   firearmMoraleMultiplier: 1
+  missileSpeed: 40
   auraRadius: 0
   auraOnlyInCombat: 1
   auraAttackMultiplier: 1
