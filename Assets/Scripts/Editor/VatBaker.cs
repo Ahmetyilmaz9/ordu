@@ -34,7 +34,7 @@ public static class VatBaker
     }
 
     static Weapon W(string name, string bone, float length, float grip, Vector3 along, Vector3 face, Vector3 offset = default) =>
-        new Weapon { fbx = $"{ModelsDir}Weapons/{name}/{name}.fbx", bone = bone, length = length, grip = grip, along = along, face = face, offset = offset };
+        new Weapon { fbx = name.Contains("/") ? $"{ModelsDir}{name}.fbx" : $"{ModelsDir}Weapons/{name}/{name}.fbx", bone = bone, length = length, grip = grip, along = along, face = face, offset = offset };
 
     static Weapon Ref(Weapon w, string clip, float t) { w.refClip = clip; w.refTime = t; return w; }
 
@@ -79,7 +79,18 @@ public static class VatBaker
                 { "Rider_Mat", ModelsDir + "Sipahi/Textures/Rider_baseColor.png" },
             },
         },
+        // Topçu neferi (yardımcının Blender teslimi): yürürken topu iter, doldururken tokmakla sıkıştırır.
+        // Tokmak sağ elde, alt ucundan 0,35 m'den tutulur (Docs/Teslim/Topcu_NOTLAR.md).
+        new Unit
+        {
+            asset = "Topcu", model = "Topcu/Topcu.fbx",
+            clips = new[] { ("Idle", "Idle"), ("Walk", "Pushing"), ("Run", "Running"), ("Attack", "Loading"), ("Fire", "Firing"), ("Reload", "Loading"), ("Die", "Dying") },
+            weapons = new[] { Ref(W("Props/Tokmak/Tokmak","mixamorig:RightHand", 2.7f, 0.13f, Vector3.forward, Vector3.up), "Loading", 0.3f) },
+        },
     };
+
+    // Top modeli: bataryanın istemci görseli (UnitDefinition.gunPrefab).
+    static readonly (string unit, string model)[] Guns = { ("Topcu", "Top/Top.fbx") };
 
     [MenuItem("Ordu/Modeller/VAT Pişir (tüm birimler)")]
     public static void BakeAll()
@@ -126,6 +137,14 @@ public static class VatBaker
             var vat = AssetDatabase.LoadAssetAtPath<VatModel>(OutDir + vatOf + "_VAT.asset");
             if (def == null || vat == null) continue;
             def.vat = vat;
+            EditorUtility.SetDirty(def);
+        }
+        foreach (var (unit, model) in Guns)
+        {
+            var def = AssetDatabase.LoadAssetAtPath<UnitDefinition>(UnitsDir + unit + ".asset");
+            var gun = AssetDatabase.LoadAssetAtPath<GameObject>(ModelsDir + model);
+            if (def == null || gun == null) continue;
+            def.gunPrefab = gun;
             EditorUtility.SetDirty(def);
         }
     }

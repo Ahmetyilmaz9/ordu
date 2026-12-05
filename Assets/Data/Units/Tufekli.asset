@@ -45,6 +45,13 @@ MonoBehaviour:
   shootingRanks: 2
   firearmMoraleMultiplier: 2
   missileSpeed: 350
+  minRange: 0
+  deployTime: 0
+  missileLineLength: 0
+  missileLineMaxKills: 8
+  filesPerGun: 0
+  fixedFormation: 0
+  gunPrefab: {fileID: 0}
   auraRadius: 0
   auraOnlyInCombat: 1
   auraAttackMultiplier: 1

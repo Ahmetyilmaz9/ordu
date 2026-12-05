@@ -35,7 +35,8 @@ public class BattalionView : MonoBehaviour
     bool[] wasAlive;
     Vector4[] anim;
     float lastFire = -999f;
-    int clipIdle, clipWalk, clipRun, clipAttack, clipFire, clipDie;
+    int clipIdle, clipWalk, clipRun, clipAttack, clipFire, clipDie, clipReload;
+    Quaternion[] crewFacing; // toplu bölükte dururken asker topuna (namlu hattına) döner
     LineRenderer rangeArc; // seçiliyken menzil yayı
     Vector3 lastCenter;
     readonly System.Collections.Generic.List<Vector3> nearFoes = new System.Collections.Generic.List<Vector3>();
@@ -77,6 +78,9 @@ public class BattalionView : MonoBehaviour
         Quaternion facing = transform.rotation;
         int banner = battalion.BannerSlot.Value;
         int drawn = 0;
+        int frontRank = Formation.EffectiveWidth(battalion.Type.Value, battalion.FormationWidth.Value, count); // ilk saf slotları
+        bool reloading = battalion.IsReloading;
+        if (def.gunPrefab != null) UpdateGuns(def, dt);
         for (int i = 0; i < count; i++)
         {
             if (!alive.Get(i))
@@ -100,7 +104,7 @@ public class BattalionView : MonoBehaviour
             Vector3 target = home;
             float speed = def.runSpeed * 1.15f * speedFactor[i]; // yerine yetişmek için koşudan biraz fazlası
             bool engaged = false;
-            Quaternion look = facing;
+            Quaternion look = crewFacing != null ? facing * crewFacing[i] : facing;
 
             if (fighting)
             {
@@ -139,6 +143,7 @@ public class BattalionView : MonoBehaviour
                 float since = t - lastFire;
                 anim[drawn] = engaged ? vat.Sample(clipAttack, t + phase[i])
                     : clipFire >= 0 && since < vat.clips[clipFire].Length(vat.fps) ? vat.Sample(clipFire, since)
+                    : clipReload >= 0 && reloading && moved <= 0.3f && i < frontRank ? vat.Sample(clipReload, t + phase[i])
                     : moved > 0.3f ? vat.Sample(routing || battalion.Running.Value || moved > def.walkSpeed * 1.3f ? clipRun : clipWalk, t + phase[i])
                     : vat.Sample(clipIdle, t + phase[i]);
                 matrices[drawn++] = Matrix4x4.TRS(positions[i], looks[i], i == banner ? scale * 1.15f : scale);
@@ -236,7 +241,72 @@ public class BattalionView : MonoBehaviour
             clipAttack = Fallback(vat.IndexOf(VatModel.Attack), clipIdle);
             clipFire = vat.IndexOf(VatModel.Fire);
             clipDie = vat.IndexOf(VatModel.Die);
+            clipReload = vat.IndexOf(VatModel.Reload);
         }
+        crewFacing = null;
+        if (def.filesPerGun > 0)
+        {
+            // Mürettebat topun iki yanında: dururken içeri, namlu hattına bakar (tam ortadaki öne).
+            crewFacing = new Quaternion[count];
+            for (int i = 0; i < count; i++)
+            {
+                int width = Formation.EffectiveWidth(battalion.Type.Value, battalion.FormationWidth.Value, count);
+                float dx = battalion.GunLocalCenter(CombatMath.GunOf(i, width, def.filesPerGun)).x - battalion.SlotLocalOffset(i).x;
+                crewFacing[i] = Mathf.Abs(dx) < 0.1f ? Quaternion.identity : Quaternion.LookRotation(new Vector3(Mathf.Sign(dx), 0f, 0f));
+            }
+        }
+    }
+
+    // ---- Toplar (M9): bölüğün çocuğu, sabit mesh. Atışta geri teper, yürürken tekerlek döner. ----
+    Transform[] guns;
+    Transform[,] wheels;
+    float[] recoilStart;
+    float wheelAngle;
+    Vector3 lastGunCenter;
+    const float WheelRadius = 0.61f, RecoilDistance = 0.9f;
+
+    void UpdateGuns(UnitDefinition def, float dt)
+    {
+        int n = battalion.GunCount;
+        if (guns == null || guns.Length != n)
+        {
+            if (guns != null) foreach (var g in guns) Destroy(g.gameObject);
+            guns = new Transform[n];
+            wheels = new Transform[n, 2];
+            recoilStart = new float[n];
+            for (int g = 0; g < n; g++)
+            {
+                guns[g] = Instantiate(def.gunPrefab, transform).transform;
+                wheels[g, 0] = guns[g].Find("Wheel_L");
+                wheels[g, 1] = guns[g].Find("Wheel_R");
+                recoilStart[g] = -99f;
+            }
+            lastGunCenter = transform.position;
+        }
+        // Yürüme: ileri gidilen mesafe kadar tekerlek döner.
+        wheelAngle += Vector3.Dot(transform.position - lastGunCenter, transform.forward) / WheelRadius * Mathf.Rad2Deg;
+        lastGunCenter = transform.position;
+        var spin = Quaternion.Euler(wheelAngle, 0f, 0f);
+        for (int g = 0; g < n; g++)
+        {
+            // Geri tepme: anında geri, ~1,2 sn'de mürettebat yerine iter.
+            float since = Time.time - recoilStart[g];
+            float k = since < 0f ? 0f : since < 0.08f ? since / 0.08f : Mathf.Max(0f, 1f - (since - 0.08f) / 1.2f);
+            guns[g].localPosition = battalion.GunLocalCenter(g) + Vector3.back * (RecoilDistance * k);
+            guns[g].localRotation = Quaternion.identity;
+            if (wheels[g, 0] != null) wheels[g, 0].localRotation = spin;
+            if (wheels[g, 1] != null) wheels[g, 1].localRotation = spin;
+        }
+    }
+
+    // Gülle: sunucudan gerçek atış (top, namlu, düşüş, sekiş sonu). Ölümler AliveMask ile ayrıca gelir.
+    public void ShowBall(int gun, Vector3 muzzle, Vector3 impact, Vector3 end, float flight)
+    {
+        if (!enabled) return;
+        lastFire = Time.time;
+        if (recoilStart != null && gun < recoilStart.Length) recoilStart[gun] = Time.time;
+        Smoke();
+        Projectiles.FireBall(battalion.Definition.soldierMaterial, muzzle, impact, end, flight);
     }
 
     // Asker takibi: fark başına hız (1/sn) ve askerin bölüğe göre ne kadar çevik olduğu (ivme çarpanı).
@@ -408,15 +478,18 @@ public class BattalionView : MonoBehaviour
             rangeArc.widthMultiplier = 0.35f;
             rangeArc.material = new Material(battalion.Roster.smokeMaterial) { mainTexture = Texture2D.whiteTexture };
             rangeArc.startColor = rangeArc.endColor = new Color(1f, 0.9f, 0.4f, 0.55f);
-            float range = battalion.Definition.range;
+            float range = battalion.Definition.range, min = battalion.Definition.minRange;
             const int steps = 40;
-            var points = new Vector3[steps + 2];
-            points[0] = Vector3.up * 0.2f;
+            // Dış yay (menzil) soldan sağa, iç yay (en kısa menzil; topçu) sağdan sola; iç yay yoksa merkez noktası.
+            int inner = min > 0f ? steps + 1 : 1;
+            var points = new Vector3[steps + 1 + inner];
             for (int k = 0; k <= steps; k++)
             {
                 float a = Mathf.Lerp(-CombatMath.FireArcDegrees, CombatMath.FireArcDegrees, k / (float)steps) * Mathf.Deg2Rad;
-                points[k + 1] = new Vector3(Mathf.Sin(a) * range, 0.2f, Mathf.Cos(a) * range);
+                points[k] = new Vector3(Mathf.Sin(a) * range, 0.2f, Mathf.Cos(a) * range);
+                if (min > 0f) points[steps + 1 + (steps - k)] = new Vector3(Mathf.Sin(a) * min, 0.2f, Mathf.Cos(a) * min);
             }
+            if (min <= 0f) points[steps + 1] = Vector3.up * 0.2f;
             rangeArc.positionCount = points.Length;
             rangeArc.SetPositions(points);
         }
@@ -596,6 +669,9 @@ public class BattalionView : MonoBehaviour
             GUI.color = ready >= 1f ? Color.cyan : new Color(0.2f, 0.4f, 0.6f);
             GUI.DrawTexture(new Rect(reload.x, reload.y, reload.width * ready, reload.height), Texture2D.whiteTexture);
             if (ready < 1f) GUI.Label(new Rect(screen.x - 60f, reload.y + 4f, 120f, 20f), "DOLDURUYOR", labelStyle);
+            // Kurulum (topçu): kurulmadan ateş yok; rakip de görür ("şimdi yürüyor, vurulabilir").
+            else if (!battalion.IsDeployed)
+                GUI.Label(new Rect(screen.x - 70f, reload.y + 4f, 140f, 20f), $"KURULUYOR %{Mathf.RoundToInt(battalion.Deploy01 * 100f)}", labelStyle);
         }
         GUI.color = Color.white;
     }

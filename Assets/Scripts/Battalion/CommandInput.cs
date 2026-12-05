@@ -285,7 +285,7 @@ public class CommandInput : MonoBehaviour
         {
             var def = b.Definition;
             int count = b.SoldierCount.Value;
-            int lineWidth = b.Type.Value == FormationType.Line ? Mathf.Clamp(width, Battalion.MinLineWidth, count) : b.FormationWidth.Value;
+            int lineWidth = b.Type.Value == FormationType.Line && !def.fixedFormation ? Mathf.Clamp(width, Battalion.MinLineWidth, count) : b.FormationWidth.Value;
             var rot = Quaternion.LookRotation(facing);
             var alive = b.Alive.Value;
 

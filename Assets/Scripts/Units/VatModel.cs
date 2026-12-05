@@ -6,6 +6,7 @@ using UnityEngine;
 public class VatModel : ScriptableObject
 {
     public const string Idle = "Idle", Walk = "Walk", Run = "Run", Attack = "Attack", Fire = "Fire", Die = "Die";
+    public const string Reload = "Reload"; // isteğe bağlı: doldururken (topçu tokmakla), sadece ön saf
 
     [Serializable]
     public struct Clip

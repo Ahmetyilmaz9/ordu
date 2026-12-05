@@ -634,6 +634,30 @@ altyapısını (hareket, ölüm maskesi, moral, savaş sisi, seçim/emir) kullan
 - **Kod yeri:** Sunucuda `CombatSystem`'in menzilli yoluna "hat boyunca vuruş" eklenir (yeni genel alan,
   örn. `missileLineLength`); "kurulum" de genel bir alan (`deployTime`). Topa özel `if` yazılmaz.
 
+> **İlk sürüm yapıldı, build'de bot maçıyla test edildi (2026-12-05).** Modeller yardımcının Blender teslimi
+> (`Art/Models/Top`, `Topcu`, `Props`; notlar `Docs/Teslim/`). `Data/Units/Topcu.asset` (roster indeksi 6, en çok
+> 2 slot): **5 top × 4 nefer** — hat 10 sıra × 2 saf, aralık 4 m; her topun mürettebatı 2 sıra (`filesPerGun`), top
+> mürettebatın ortasında; mürettebatı ölen top susar. Yürüyüş 1 m/sn, koşamaz, formasyon/genişlik değişmez
+> (`fixedFormation`). Yeni genel alanlar (`UnitDefinition`): `minRange` 40 m, `deployTime` 18 sn, `missileLineLength`
+> 35 m, `missileLineMaxKills` 5, `filesPerGun`, `fixedFormation`, `gunPrefab`. Menzil 160 m, doldurma 22 sn,
+> `missileAccuracy` 0,6 (saçılma 1 + mesafe × 0,04 m), gülle 120 m/sn, moral ×3.
+> - **Kurulum:** `Battalion.DeployReadyTime` (ağda): hareket bozar, durunca sayaç başlar; yerleştirmede anında kurulu.
+>   Etikette "KURULUYOR %" (rakip de görür). Dönmek kurulumu bozmaz (shortcut: batarya yavaş döner, yeter sandık).
+> - **Gülle (sunucu, `CombatSystem.FireBalls/LandBalls`):** top başına bir gülle; düşüş = hedefin rastgele bir askeri
+>   + saçılma, atış anında sabitlenir (yürüyen hedef kaçabilir). Uçuş süresi sonunda düşüşten atış yönünde 35 m'lik
+>   hattın 0,8 m yakınındaki **bütün** askerler (dost dahil) gülle yolu sırasıyla ölür, en çok 5. Ağ: `BallRpc` (top,
+>   namlu, düşüş, son) sadece atanı görenlere; ölümler normal `AliveMask`.
+> - **Görsel (istemci):** top modeli bölüğün çocuğu (`BattalionView.UpdateGuns`), atışta 0,9 m geri teper, yürürken
+>   tekerlek döner; gülle alçak yayla uçar, iki sekişle hattın sonuna gider, her çarpışta toz (`Projectiles.FireBall`).
+>   Nefer VAT'ı: Walk = itme, Attack = tokmak, Fire = fitil, yeni isteğe bağlı **Reload** klibi (doldururken sadece ön
+>   saf tokmakla sıkıştırır); dururken nefer topa döner; tokmak sağ elde (bütün kliplerde). Menzil yayı iç (en kısa
+>   menzil) ve dış yayla. Test: `-autoshot <klasör> -focus topcu` yakın planı hep bataryaya çeker.
+> - **Ölçüm (bot maçı, 8 ölü üst sınırıyla):** 35 gülle, ortalama ~5 ölü/gülle (0–8), dost ateşi görüldü (kendi
+>   okçusundan 2) → batarya başına ~25 ölü/22 sn, fazla güçlü → üst sınır 5'e indi. Playtest'te oturacak.
+> - **Kestirmeler:** top gövdesinde takım rengi yok (shader VAT'a özel; mürettebat ve bayrak takımı gösteriyor);
+>   namlu nişan açısı (yükseliş) yok; tokmak itme ve yürüyüşte de elde; bot topçuyu diğer atıcılar gibi kullanır
+>   (en yakın görülen düşmana ilerle, menzilde dur); küçük nesneler (fıçı, gülle yığını, fitil) henüz sahnede değil.
+
 ### v2 — Fraksiyonlar *(tasarım, 2026-11-29; v1 bitmeden başlanmaz; liste açık uçlu)*
 Ön şart: v1 bitmiş olacak (M8b: takım rengi, LOD, ölüm efekti + bir playtest). **Takım rengi fraksiyondan
 bağımsız çözülür:** aynı fraksiyon kendine karşı da oynanabilir, kıyafet farkı takımı göstermez.

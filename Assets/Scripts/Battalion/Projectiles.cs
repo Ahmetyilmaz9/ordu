@@ -31,16 +31,7 @@ public class Projectiles : MonoBehaviour
 
     public static void Fire(Material material, Vector3 from, Vector3 to, float duration, bool bullet)
     {
-        if (instance == null)
-        {
-            instance = new GameObject("Projectiles").AddComponent<Projectiles>();
-            instance.material = material;
-            instance.mesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-            instance.arrowProps = new MaterialPropertyBlock();
-            instance.arrowProps.SetColor(BaseColorId, ArrowColor);
-            instance.bulletProps = new MaterialPropertyBlock();
-            instance.bulletProps.SetColor(BaseColorId, BulletColor);
-        }
+        Ensure(material);
         float distance = Vector3.Distance(from, to);
         instance.flying.Add(new Shot
         {
@@ -50,9 +41,81 @@ public class Projectiles : MonoBehaviour
         });
     }
 
+    // Gülle (M9): sunucudan gelen gerçek atış. Namludan düşüş noktasına alçak yayla uçar, sonra atış yönünde iki
+    // sekişle hattın sonuna gider; her yere çarpışta toz. Az sayıda (batarya × top), ayrı liste.
+    struct Ball { public Vector3 from, impact, end; public float start, flight; public int dust; }
+    const float BounceSeconds = 0.9f;
+    static readonly Vector3 BallSize = Vector3.one * 0.35f;
+    readonly List<Ball> cannonballs = new List<Ball>();
+    readonly List<Matrix4x4> ballMatrices = new List<Matrix4x4>();
+    Mesh sphere;
+    MaterialPropertyBlock ballProps;
+
+    public static void FireBall(Material material, Vector3 muzzle, Vector3 impact, Vector3 end, float flight)
+    {
+        Ensure(material);
+        instance.cannonballs.Add(new Ball { from = muzzle, impact = impact, end = end, start = Time.time, flight = Mathf.Max(0.2f, flight) });
+    }
+
+    static void Ensure(Material material)
+    {
+        if (instance != null) return;
+        instance = new GameObject("Projectiles").AddComponent<Projectiles>();
+        instance.material = material;
+        instance.mesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+        instance.sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+        instance.arrowProps = new MaterialPropertyBlock();
+        instance.arrowProps.SetColor(BaseColorId, ArrowColor);
+        instance.bulletProps = new MaterialPropertyBlock();
+        instance.bulletProps.SetColor(BaseColorId, BulletColor);
+        instance.ballProps = new MaterialPropertyBlock();
+        instance.ballProps.SetColor(BaseColorId, new Color(0.12f, 0.12f, 0.12f));
+    }
+
+    void UpdateBalls(float now)
+    {
+        ballMatrices.Clear();
+        for (int i = cannonballs.Count - 1; i >= 0; i--)
+        {
+            var b = cannonballs[i];
+            float u = (now - b.start) / b.flight;
+            Vector3 p;
+            if (u < 1f)
+            {
+                float arc = Vector3.Distance(b.from, b.impact) * 0.05f; // düz atış, hafif yay
+                p = Vector3.Lerp(b.from, b.impact, u) + Vector3.up * (arc * 4f * u * (1f - u));
+            }
+            else
+            {
+                float v = (now - b.start - b.flight) / BounceSeconds;
+                // Toz: düşüşte büyük, sekişte orta, sonda küçük.
+                if (b.dust == 0) { BattalionView.EmitDust(b.impact, 3f, 5); b.dust = 1; }
+                if (b.dust == 1 && v >= 0.6f) { BattalionView.EmitDust(Vector3.Lerp(b.impact, b.end, 0.6f), 2f, 3); b.dust = 2; }
+                if (v >= 1f)
+                {
+                    BattalionView.EmitDust(b.end, 1.2f, 2);
+                    cannonballs.RemoveAt(i);
+                    continue;
+                }
+                float h = v < 0.6f ? 1.2f * Mathf.Sin(Mathf.PI * v / 0.6f) : 0.4f * Mathf.Sin(Mathf.PI * (v - 0.6f) / 0.4f);
+                p = Vector3.Lerp(b.impact, b.end, v) + Vector3.up * (0.18f + h);
+            }
+            cannonballs[i] = b;
+            ballMatrices.Add(Matrix4x4.TRS(p, Quaternion.identity, BallSize));
+        }
+        if (ballMatrices.Count == 0) return;
+        var rp = new RenderParams(material)
+        {
+            matProps = ballProps,
+            worldBounds = new Bounds(Vector3.zero, Vector3.one * (Battalion.MapHalfSize * 2f + 50f)),
+        };
+        Graphics.RenderMeshInstanced(rp, sphere, 0, ballMatrices);
+    }
+
     void LateUpdate()
     {
         float now = Time.time;
+        UpdateBalls(now);
         arrows.Clear();
         bullets.Clear();
         for (int i = flying.Count - 1; i >= 0; i--)

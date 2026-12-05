@@ -20,6 +20,9 @@ public class Battalion : NetworkBehaviour
     public readonly NetworkVariable<byte> UnitIndex = new NetworkVariable<byte>();
     public readonly NetworkVariable<bool> HoldFire = new NetworkVariable<bool>();
     public readonly NetworkVariable<double> ReloadEndTime = new NetworkVariable<double>(); // sunucu zamanı
+    // Kurulum (deployTime > 0): bu sunucu zamanından sonra kurulu. Hareket ederken NotDeployed.
+    public const double NotDeployed = double.MaxValue;
+    public readonly NetworkVariable<double> DeployReadyTime = new NetworkVariable<double>();
 
     // Spawn'dan önce sunucunun verdiği başlangıç değerleri.
     byte pendingTeam, pendingUnit;
@@ -161,7 +164,7 @@ public class Battalion : NetworkBehaviour
             moving = false;
         }
 
-        if (lineWidth > 0 && Type.Value == FormationType.Line)
+        if (lineWidth > 0 && Type.Value == FormationType.Line && !definition.fixedFormation)
         {
             // Genişlik yolda değişir, askerler yeni yerlerine akar; yavaşlatan geçiş sadece şekil değişiminde.
             FormationWidth.Value = Mathf.Clamp(lineWidth, MinLineWidth, SoldierCount.Value);
@@ -171,7 +174,7 @@ public class Battalion : NetworkBehaviour
     [Rpc(SendTo.Server)]
     public void SetFormationRpc(FormationType type, RpcParams rpcParams = default)
     {
-        if (rpcParams.Receive.SenderClientId != OwnerClientId || IsRouting) return;
+        if (rpcParams.Receive.SenderClientId != OwnerClientId || IsRouting || definition.fixedFormation) return;
         if (!System.Enum.IsDefined(typeof(FormationType), type) || type == Type.Value) return;
 
         Type.Value = type;
@@ -197,9 +200,11 @@ public class Battalion : NetworkBehaviour
     public bool IsReloading => NetworkManager != null && NetworkManager.ServerTime.Time < ReloadEndTime.Value;
 
     // Sunucu: salvo atıldı; doldurma başlar, istemciler kozmetik efekti çizer.
+    public void ServerStartReload() => ReloadEndTime.Value = NetworkManager.ServerTime.Time + definition.reloadTime;
+
     public void ServerFired(Battalion target)
     {
-        ReloadEndTime.Value = NetworkManager.ServerTime.Time + definition.reloadTime;
+        ServerStartReload();
 
         // Efekt sadece atanı gören istemcilere: görmeyene gitse atanın yerini ele verir.
         var observers = new List<ulong>();
@@ -208,6 +213,60 @@ public class Battalion : NetworkBehaviour
         if (observers.Count > 0)
             VolleyRpc(target.NetworkObject, target.transform.position, RpcTarget.Group(observers, RpcTargetUse.Temp));
     }
+
+    // Kurulu mu: kurulum gerekmeyen birim hep kurulu.
+    public bool IsDeployed => definition.deployTime <= 0f
+                              || (NetworkManager != null && NetworkManager.ServerTime.Time >= DeployReadyTime.Value);
+
+    // Kurulum ilerlemesi (0–1), etiket için.
+    public float Deploy01
+    {
+        get
+        {
+            if (IsDeployed) return 1f;
+            if (DeployReadyTime.Value == NotDeployed) return 0f;
+            return 1f - (float)((DeployReadyTime.Value - NetworkManager.ServerTime.Time) / definition.deployTime);
+        }
+    }
+
+    // Sunucu: duran bölük kurulmaya başlar, yürüyen kurulumu bozar. Yerleştirmede anında kurulu.
+    void UpdateDeploy(bool walking)
+    {
+        if (definition.deployTime <= 0f) return;
+        double next = DeployReadyTime.Value;
+        if (MatchManager.Deploying) next = 0;
+        else if (walking) next = NotDeployed;
+        else if (next == NotDeployed) next = NetworkManager.ServerTime.Time + definition.deployTime;
+        if (next != DeployReadyTime.Value) DeployReadyTime.Value = next;
+    }
+
+    // Top g'nin bölük içindeki yeri: mürettebat slotlarının ortası (ölüler dahil, sabit).
+    public Vector3 GunLocalCenter(int gun)
+    {
+        int count = SoldierCount.Value, width = Formation.EffectiveWidth(Type.Value, FormationWidth.Value, count);
+        Vector3 sum = Vector3.zero;
+        int n = 0;
+        for (int i = 0; i < count; i++)
+            if (CombatMath.GunOf(i, width, definition.filesPerGun) == gun) { sum += SlotLocalOffset(i); n++; }
+        return n > 0 ? sum / n : Vector3.zero;
+    }
+
+    public int GunCount => CombatMath.GunCount(
+        Formation.EffectiveWidth(Type.Value, FormationWidth.Value, SoldierCount.Value), definition.filesPerGun);
+
+    // Sunucu: bir top ateşledi (gülle gerçek: atış anı, namlu, düşüş ve sekiş sonu görenlere gider).
+    public void ServerFiredBall(int gun, Vector3 muzzle, Vector3 impact, Vector3 end, float flight)
+    {
+        var observers = new List<ulong>();
+        foreach (ulong clientId in NetworkManager.ConnectedClientsIds)
+            if (NetworkObject.IsNetworkVisibleTo(clientId)) observers.Add(clientId);
+        if (observers.Count > 0)
+            BallRpc((byte)gun, muzzle, impact, end, flight, RpcTarget.Group(observers, RpcTargetUse.Temp));
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    void BallRpc(byte gun, Vector3 muzzle, Vector3 impact, Vector3 end, float flight, RpcParams rpcParams) =>
+        GetComponent<BattalionView>().ShowBall(gun, muzzle, impact, end, flight);
 
     // Hedef istemcide görünmüyorsa (sis) mermiler sadece konuma gider.
     [Rpc(SendTo.SpecifiedInParams)]
@@ -395,6 +454,7 @@ public class Battalion : NetworkBehaviour
         if (!IsRouting) FollowAttackTarget(dt);
         if (moving) Move(runningNow, dt);
         else currentSpeed = 0f;
+        UpdateDeploy(moving);
 
         // Kaçan bölük harita kenarına varınca sahadan çıkar (zaferde yok sayılır).
         Vector3 p = transform.position;

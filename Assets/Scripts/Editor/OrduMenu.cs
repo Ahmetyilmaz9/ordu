@@ -225,6 +225,17 @@ public static class OrduMenu
         Check(Mathf.Abs(CombatMath.VolleyKills(50, musket, foot, 50f) - point * 0.4f) < 0.01f, "menzil sonunda %40");
         Object.DestroyImmediate(musket); Object.DestroyImmediate(foot);
 
+        // Topçu (M9)
+        Check(CombatMath.GunCount(10, 2) == 5 && CombatMath.GunCount(10, 0) == 0, "batarya: 10 sıra / 2 = 5 top; topsuz 0");
+        Check(CombatMath.GunOf(0, 10, 2) == 0 && CombatMath.GunOf(3, 10, 2) == 1 && CombatMath.GunOf(13, 10, 2) == 1
+              && CombatMath.GunOf(19, 10, 2) == 4, "ikinci saftaki nefer de aynı topun mürettebatı");
+        Check(Mathf.Abs(CombatMath.DistanceToSegment(new Vector2(5f, 1f), Vector2.zero, new Vector2(10f, 0f), out float along) - 1f) < 1e-4f
+              && Mathf.Abs(along - 5f) < 1e-4f, "gülle hattı: hattın 1 m yanındaki asker, 5 m ilerde");
+        Check(CombatMath.DistanceToSegment(new Vector2(-3f, 0f), Vector2.zero, new Vector2(10f, 0f), out along) > 2.9f && along == 0f,
+            "düşüş noktasının gerisindeki asker hatta değil");
+        Check(CombatMath.Scatter(150f, 0.6f) > CombatMath.Scatter(60f, 0.6f) && CombatMath.Scatter(100f, 1f) == 1f,
+            "saçılma mesafeyle büyür, tam isabette en az 1 m");
+
         // Ordu kurma ve yerleştirme
         int[] max = { 3, 3, 3, 3, 3 };
         Check(ArmyRules.IsValid(new byte[] { 3, 3, 2, 1, 1 }, max), "10 slot, limitler içinde: geçerli");
@@ -349,6 +360,22 @@ public static class OrduMenu
             d.lossArmyShock = 30f; d.lossArmyCeilingDrop = 15f;
             d.bannerScale = 1.5f;
         }),
+        // M9: batarya = bölük. 5 top × 4 nefer (2 sıra × 2 saf, top ortada). Durunca 18 sn kurulur, gülle hat boyunca
+        // öldürür (sık blok savunmasız), en kısa menzil 40 m, süvariye karşı çaresiz. Barut kuralının en serti.
+        ("Topcu", d =>
+        {
+            d.unitId = "topcu"; d.displayName = "Topçu";
+            d.maxSlots = 2;
+            d.soldierCount = 20; d.defaultWidth = 10; d.slotSpacing = 4f;
+            d.filesPerGun = 2; d.fixedFormation = true;
+            d.walkSpeed = 1f; d.runSpeed = 1f; d.acceleration = 0.5f; d.staminaDrainPerSec = 0f; // koşamaz, yorulmaz
+            d.meleeAttack = 10f; d.meleeDefense = 10f; d.weaponDamage = 15f; d.armorPiercing = 0f; d.armor = 10f; // yakında çaresiz
+            d.discipline = 0.8f; d.chargeImpact = 0.01f;
+            d.range = 160f; d.minRange = 40f; d.reloadTime = 22f; d.deployTime = 18f;
+            d.missileAccuracy = 0.6f; d.missileSpeed = 120f;        // 150 m'de ~6 m saçılma, ~1,3 sn uçuş
+            d.missileLineLength = 35f; d.missileLineMaxKills = 5; // 8'de bot maçında ~5 ölü/gülle → çok güçlü
+            d.firearmMoraleMultiplier = 3f;
+        }),
     };
 
     // Roster'a eksik birimleri ekle (sahneyi yeniden kurmadan). Sıra UnitSpecs sırası; mevcut indeksler değişmez.
@@ -427,6 +454,7 @@ public static class OrduMenu
             { "Sipahi",      (PrimitiveType.Cube, new Vector3(0.7f, 1.3f, 1.8f)) },
             { "Kargili",     (PrimitiveType.Cube, new Vector3(0.45f, 1.7f, 0.45f)) },
             { "Komutan",     (PrimitiveType.Cube, new Vector3(0.8f, 1.5f, 2.0f)) },
+            { "Topcu",       (PrimitiveType.Capsule, new Vector3(0.6f, 0.9f, 0.6f)) },
         };
 
     static UnitDefinition Unit(string name, Material material, System.Action<UnitDefinition> configure)

@@ -79,6 +79,7 @@ public class CombatSystem : MonoBehaviour
         foreach (var shooter in all)
             if (shooter.IsRanged && !fighting.Contains(shooter)) TryFire(shooter, all);
         LandVolleys();
+        LandBalls();
 
         contacts.Clear();
         contacts.UnionWith(contactsThisFrame);
@@ -155,7 +156,7 @@ public class CombatSystem : MonoBehaviour
     void TryFire(Battalion shooter, List<Battalion> all)
     {
         if (shooter.HoldFire.Value || shooter.IsRouting || shooter.IsReloading || shooter.IsTransitioning
-            || shooter.ServerSpeed > 0.01f || shooter.AliveCount == 0) return;
+            || shooter.ServerSpeed > 0.01f || shooter.AliveCount == 0 || !shooter.IsDeployed) return;
 
         var def = shooter.Definition;
         Battalion target = null;
@@ -166,7 +167,7 @@ public class CombatSystem : MonoBehaviour
         {
             Vector3 toFocus = focus.transform.position - shooter.transform.position;
             toFocus.y = 0f;
-            if (toFocus.magnitude <= def.range && Vector3.Angle(shooter.transform.forward, toFocus) <= CombatMath.FireArcDegrees)
+            if (toFocus.magnitude <= def.range && toFocus.magnitude >= def.minRange && Vector3.Angle(shooter.transform.forward, toFocus) <= CombatMath.FireArcDegrees)
             {
                 target = focus;
                 distance = toFocus.magnitude;
@@ -179,11 +180,12 @@ public class CombatSystem : MonoBehaviour
             Vector3 to = t.transform.position - shooter.transform.position;
             to.y = 0f;
             float d = to.magnitude;
-            if (d > distance || Vector3.Angle(shooter.transform.forward, to) > CombatMath.FireArcDegrees) continue;
+            if (d > distance || d < def.minRange || Vector3.Angle(shooter.transform.forward, to) > CombatMath.FireArcDegrees) continue;
             distance = d;
             target = t;
         }
         if (target == null) return;
+        if (def.missileLineLength > 0f) { FireBalls(shooter, target); return; }
 
         Obb targetObb = target.GetObb(), shooterObb = shooter.GetObb();
         HitSide side = CombatMath.SideOf(targetObb, shooterObb.Center);
@@ -202,6 +204,76 @@ public class CombatSystem : MonoBehaviour
             center = center, moraleMultiplier = def.firearmMoraleMultiplier, at = Time.time + def.FlightTime(distance),
         });
         shooter.ServerFired(target);
+    }
+
+    // Gülle: her mürettebatlı top bir gülle atar. Düşüş noktası hedefin o anki yerinin etrafına saçılır (hareketli
+    // hedef kaçabilir); gülle oradan atış yönünde missileLineLength kadar seker. Varınca hattın yakınındaki
+    // bütün askerler (dost dahil — dost ateşi) gülle yolundaki sırayla ölür, gülle başına üst sınırla.
+    struct Ball
+    {
+        public Battalion shooter; public Vector2 from, to; public int maxKills; public float moraleMultiplier, at;
+    }
+    readonly List<Ball> balls = new List<Ball>();
+    readonly List<(Battalion b, int slot, float along)> hits = new List<(Battalion, int, float)>();
+
+    void FireBalls(Battalion shooter, Battalion target)
+    {
+        var def = shooter.Definition;
+        int count = shooter.SoldierCount.Value;
+        int width = Formation.EffectiveWidth(shooter.Type.Value, shooter.FormationWidth.Value, count);
+        var alive = shooter.Alive.Value;
+        bool fired = false;
+        for (int g = 0; g < shooter.GunCount; g++)
+        {
+            bool manned = false;
+            for (int i = 0; i < count && !manned; i++) manned = CombatMath.GunOf(i, width, def.filesPerGun) == g && alive.Get(i);
+            if (!manned) continue;
+
+            Vector3 gun = shooter.transform.TransformPoint(shooter.GunLocalCenter(g));
+            Vector3 muzzle = gun + shooter.transform.forward * 2f + Vector3.up * 1.2f;
+            // Nişan: hedef bölüğün rastgele bir askeri (bölüğün geneline dağılsın) + mesafeyle büyüyen saçılma.
+            Vector3 aim = target.SlotWorldPosition(Random.Range(0, target.SoldierCount.Value));
+            float distance = Vector3.Distance(gun, aim);
+            Vector2 miss = Random.insideUnitCircle * CombatMath.Scatter(distance, def.missileAccuracy);
+            Vector3 impact = new Vector3(aim.x + miss.x, 0f, aim.z + miss.y);
+            Vector3 dir = impact - gun; dir.y = 0f;
+            Vector3 end = impact + dir.normalized * def.missileLineLength;
+            float flight = def.FlightTime(distance);
+
+            balls.Add(new Ball
+            {
+                shooter = shooter, from = new Vector2(impact.x, impact.z), to = new Vector2(end.x, end.z),
+                maxKills = def.missileLineMaxKills, moraleMultiplier = def.firearmMoraleMultiplier, at = Time.time + flight,
+            });
+            shooter.ServerFiredBall(g, muzzle, impact, end, flight);
+            fired = true;
+        }
+        if (fired) shooter.ServerStartReload();
+    }
+
+    void LandBalls()
+    {
+        for (int k = balls.Count - 1; k >= 0; k--)
+        {
+            var ball = balls[k];
+            if (Time.time < ball.at) continue;
+            balls.RemoveAt(k);
+            hits.Clear();
+            foreach (var b in Battalion.All)
+            {
+                if (b == ball.shooter || b.AliveCount == 0) continue;
+                var alive = b.Alive.Value;
+                for (int i = 0; i < b.SoldierCount.Value; i++)
+                {
+                    if (!alive.Get(i)) continue;
+                    Vector3 p = b.SlotWorldPosition(i);
+                    if (CombatMath.DistanceToSegment(new Vector2(p.x, p.z), ball.from, ball.to, out float along) < CombatMath.BallKillRadius)
+                        hits.Add((b, i, along));
+                }
+            }
+            hits.Sort((x, y) => x.along.CompareTo(y.along)); // gülle yolundaki sırayla
+            for (int h = 0; h < hits.Count && h < ball.maxKills; h++)
+                hits[h].b.ServerKill(hits[h].slot, ball.moraleMultiplier);        }
     }
 
     void LandVolleys()

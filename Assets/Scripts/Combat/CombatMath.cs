@@ -90,6 +90,28 @@ public static class CombatMath
     public static int Shooters(int alive, int width, int shootingRanks) =>
         shootingRanks <= 0 ? alive : Mathf.Min(alive, width * shootingRanks);
 
+    // ---- Topçu (M9) ----
+
+    // Toplu bölük: her top bir sıra (file) grubunun mürettebatı (bütün saflar). Top sayısı = genişlik / grup.
+    public static int GunCount(int width, int filesPerGun) => filesPerGun > 0 ? Mathf.Max(1, width / filesPerGun) : 0;
+    public static int GunOf(int slot, int width, int filesPerGun) => (slot % width) / filesPerGun;
+
+    // Gülle düşüş saçılması (yarıçap, m): mesafeyle büyür, isabet (missileAccuracy) küçültür.
+    public static float Scatter(float distance, float accuracy) => 1f + distance * (1f - Mathf.Clamp01(accuracy)) * 0.1f;
+
+    // Gülle hattı: XZ düzleminde noktanın [a, b] doğru parçasına uzaklığı; along = a'dan parça boyunca mesafe.
+    public static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b, out float along)
+    {
+        Vector2 ab = b - a;
+        float len = ab.magnitude;
+        if (len < 1e-4f) { along = 0f; return (p - a).magnitude; }
+        Vector2 dir = ab / len;
+        along = Mathf.Clamp(Vector2.Dot(p - a, dir), 0f, len);
+        return (p - (a + dir * along)).magnitude;
+    }
+
+    public const float BallKillRadius = 0.8f; // gülle hattına bu kadar yakın asker ölür
+
     // ---- Total War tarzı vuruş modeli ----
 
     public const float MeleeAttacksPerSec = 0.6f; // dövüşen asker başına saniyede vuruş denemesi

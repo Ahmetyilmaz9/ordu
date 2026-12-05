@@ -60,6 +60,16 @@ public class UnitDefinition : ScriptableObject
     // Mermi uçuş süresi: sunucu kaybı bu kadar geciktirir, istemci mermiyi bu sürede uçurur (ikisi aynı formül).
     public float FlightTime(float distance) => distance / Mathf.Max(1f, missileSpeed);
 
+    // Topçu (M9) gibi ağır atıcılar: genel alanlar, birime özel if yok.
+    [Header("Ağır atış (topçu)")]
+    public float minRange = 0f;              // m; bunun altındaki hedefe ateş edemez
+    public float deployTime = 0f;            // sn; durduktan sonra kurulmadan ateş edemez, hareket kurulumu bozar
+    public float missileLineLength = 0f;     // m; >0: her mermi (gülle) düştüğü yerden bu kadar sekerek hattaki askerleri öldürür
+    public int missileLineMaxKills = 8;      // gülle başına en çok ölü
+    public int filesPerGun = 0;              // >0: bölük toplardan oluşur; her topun mürettebatı bu kadar sıra (file), tüm saflar
+    public bool fixedFormation;              // formasyon ve genişlik değiştirilemez
+    public GameObject gunPrefab;             // top modeli (istemci, sabit mesh; Barrel/Wheel_L/Wheel_R parçaları)
+
     // Komutan (ileride mehter): yakındaki dost bölüklere bonus; bu bölük sahadan çıkınca bütün ordu ceza yer.
     [Header("Aura (auraRadius 0 = yok)")]
     public float auraRadius = 0f;                  // m; dost bölük merkezine uzaklık

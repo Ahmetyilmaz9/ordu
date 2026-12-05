@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!28 &-9063837373456735323
+--- !u!28 &-8699703086162183171
 Texture2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -46,7 +46,7 @@ Texture2D:
     offset: 0
     size: 0
     path: 
---- !u!28 &-6866791831676540046
+--- !u!28 &-7584912985412035730
 Texture2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -92,94 +92,7 @@ Texture2D:
     offset: 0
     size: 0
     path: 
---- !u!21 &-1072809797169444236
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Kargili_Material.001
-  m_Shader: {fileID: 4800000, guid: 3f2388d910e26a545a2bfef4f361d1ea, type: 3}
-  m_Parent: {fileID: 0}
-  m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 1
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_LockedProperties: 
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs:
-    - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 081813762804d464ebd2d03b7ac1f695, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _NrmTex:
-        m_Texture: {fileID: -9063837373456735323}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _PosTex:
-        m_Texture: {fileID: -6866791831676540046}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _TeamMask:
-        m_Texture: {fileID: 2800000, guid: 34899bd63f941dc4ea09e3f5d0b420f8, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    m_Ints: []
-    m_Floats:
-    - _TeamTint: 1
-    m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
-  m_BuildTextureStacks: []
-  m_AllowLocking: 1
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ab55ee3220356cd41882e40289632fb9, type: 3}
-  m_Name: Kargili_VAT
-  m_EditorClassIdentifier: Assembly-CSharp::VatModel
-  mesh: {fileID: 8409321974278271853}
-  materials:
-  - {fileID: 1098110734079414416}
-  - {fileID: -1072809797169444236}
-  positions: {fileID: -6866791831676540046}
-  normals: {fileID: -9063837373456735323}
-  fps: 20
-  clips:
-  - name: Idle
-    start: 0
-    frames: 33
-    loop: 1
-  - name: Walk
-    start: 33
-    frames: 21
-    loop: 1
-  - name: Run
-    start: 54
-    frames: 13
-    loop: 1
-  - name: Attack
-    start: 67
-    frames: 90
-    loop: 1
-  - name: Die
-    start: 157
-    frames: 60
-    loop: 0
---- !u!21 &1098110734079414416
+--- !u!21 &-1507894584559167966
 Material:
   serializedVersion: 8
   m_ObjectHideFlags: 0
@@ -207,11 +120,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NrmTex:
-        m_Texture: {fileID: -9063837373456735323}
+        m_Texture: {fileID: -8699703086162183171}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _PosTex:
-        m_Texture: {fileID: -6866791831676540046}
+        m_Texture: {fileID: -7584912985412035730}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _TeamMask:
@@ -226,7 +139,94 @@ Material:
     - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!43 &8409321974278271853
+--- !u!21 &-834067368177584794
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Kargili_Material.001
+  m_Shader: {fileID: 4800000, guid: 3f2388d910e26a545a2bfef4f361d1ea, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 081813762804d464ebd2d03b7ac1f695, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NrmTex:
+        m_Texture: {fileID: -8699703086162183171}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PosTex:
+        m_Texture: {fileID: -7584912985412035730}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TeamMask:
+        m_Texture: {fileID: 2800000, guid: 34899bd63f941dc4ea09e3f5d0b420f8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _TeamTint: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab55ee3220356cd41882e40289632fb9, type: 3}
+  m_Name: Kargili_VAT
+  m_EditorClassIdentifier: Assembly-CSharp::VatModel
+  mesh: {fileID: 3220160554235890959}
+  materials:
+  - {fileID: -1507894584559167966}
+  - {fileID: -834067368177584794}
+  positions: {fileID: -7584912985412035730}
+  normals: {fileID: -8699703086162183171}
+  fps: 20
+  clips:
+  - name: Idle
+    start: 0
+    frames: 33
+    loop: 1
+  - name: Walk
+    start: 33
+    frames: 21
+    loop: 1
+  - name: Run
+    start: 54
+    frames: 13
+    loop: 1
+  - name: Attack
+    start: 67
+    frames: 90
+    loop: 1
+  - name: Die
+    start: 157
+    frames: 60
+    loop: 0
+--- !u!43 &3220160554235890959
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
