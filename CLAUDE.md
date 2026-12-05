@@ -630,6 +630,29 @@ yerini koru. Her biri ayrı küçük adım, her adımda bot maçı + oyuncu dene
 > Ctrl+sürükle, Space. Kestirme: saldırı emri hazırlanamaz (Ctrl ile düşmana tıklamak oraya yürüme hazırlar).
 > Test: `-autoshot <klasör> -prepare` → savaşta bütün bölüklere "40 m yana aç" hazırlanır (sarı yollar görüldü),
 > bir çekim sonra hepsi birlikte açıldı.
+>
+> **5. Grubu şekliyle taşı — yapıldı (2026-12-06, build'de test edildi).** **Alt + sağ sürükle** (`CommandInput.
+> GroupShapeOrders`): seçili bölüklerin grup cephesine (ortalama ileri yönleri) göre göreli yerleri ve yönleri korunur;
+> grup çizilen çizginin ortasına gider ve çizgiye dik yöne döner (soldan sağa çizilen çizgi ileri). Hat genişlikleri
+> aynı kalır. Hilal, kademe, kanatları önde tutmak böyle taşınır. Alt + tık (araç 1) şekli ve yönü korur, Alt + sürükle
+> şekli korur ama döndürür. Shift (sıra) ve Ctrl (hazırla) ile birlikte çalışır; sırada şekil planlanan son
+> noktalardan alınır. Hayalet önizleme sürüklerken gösterilir. **Sunucuda değişiklik yok.**
+> Test: `-autoshot <klasör> -group` → savaşta bütün kendi bölükleri bir kez şekliyle 30 m geri ve 45° sola dönerek
+> taşındı; grup tek blok halinde döndü, beyaz yol çizgileri de görüldü (araç 3'ün açık kalan kontrolü).
+> Kestirme: yakın dövüşteki bölük de emri alır (normal hareket emri gibi), birbirine bakan bölüklerde grup yönü ilk
+> seçilenden alınır.
+>
+> **6. Yerini koru — yapıldı (2026-12-06, build'de derlendi; kovalamama durumu maçta denk gelmedi).** İnceleme:
+> bölükler zaten emirsiz kendiliğinden yürümüyor, kovalamıyor ya da şarj etmiyor (emirsiz bölük yerinde dövüşür).
+> Kontrolsüz davranış sadece saldırı emrinin içinde: hedef kaçarsa harita kenarına kadar kovalamak ve 35 m kala
+> kendiliğinden koşuya geçmek (`AutoChargeDistance`). **H** seçili bölükleri `Battalion.HoldGround`'a alır
+> (`SetHoldGroundRpc`): saldırı hedefi kaçarsa durur (`FollowAttackTarget`), yaklaşırken kendiliğinden koşmaz
+> (oyuncu R ile koşturabilir). Etiket "Hat · yerini koru". Kullanım: tuzak merkezi, düşmanı püskürtüp hattı
+> bozmadan yerinde kalmak. Test: `-autoshot <klasör> -hold` → savaş başlayınca bütün kendi bölükleri yerini koruya
+> alınıp en yakın düşmana saldırtılır; etiket görüldü, hata yok. Kaçan hedefte durma playtest'te bakılmalı.
+> Ayrıca "yakın dövüşte itilme/geri çekilme" gibi kendiliğinden hareketler eklenirse bu bayrağa bağlanmalı.
+>
+> **M8d bitti (6/6 araç).** Hepsi oyuncu denemesinde bakılmalı; tuşlar: Alt, G, Shift, Ctrl + Space, Alt + sürükle, H.
 
 ### M9+ — Topçu
 **Ayrı bir sistem, v1'e girmemeli.** Sabit konum, kurulum süresi, minimum menzil,

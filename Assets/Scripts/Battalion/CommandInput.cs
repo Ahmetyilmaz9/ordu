@@ -7,10 +7,11 @@ using UnityEngine.InputSystem;
 // Sol tık: seç (Shift ekle, çift tık aynı tipten hepsi) · sol tık sürükle: kutuyla seç · Ctrl+A: hepsi
 // Sağ tık: zemine = git, düşmana = saldır (takip eder) · sağ tık sürükle: hat çiz (hayalet önizlemeli)
 // Alt + sağ tık: yönü koruyarak yürü (cephe düşmana dönük yana/geri çekil)
+// Alt + sağ sürükle: grubu şekliyle taşı (göreli düzen korunur, grup çizilen çizgiye döner: hilal, kademe)
 // Shift + sağ tık / sürükle: emir sırasına ekle (bölük önceki noktaya varınca devam eder)
 // Ctrl + sağ tık / sürükle: emri hazırla (bekler, sarı yol) · Space: hazırlanan bütün emirler aynı anda başlar
 // Ctrl+0-9 grup ata, 0-9 grubu seç (iki kez = kamerayı götür) · Z/X/C/V: Hat/Kolon/Kare/Kama
-// R: koş/yürü · F: ateşi tut/serbest · G: açık/sık düzen · Backspace: dur
+// R: koş/yürü · F: ateşi tut/serbest · G: açık/sık düzen · H: yerini koru (kovalama yok) · Backspace: dur
 public class CommandInput : MonoBehaviour
 {
     const float MinDragMeters = 3f;
@@ -105,6 +106,11 @@ public class CommandInput : MonoBehaviour
             {
                 bool loose = !selected[0].Loose.Value;
                 foreach (var b in selected) b.SetLooseRpc(loose);
+            }
+            if (kb.hKey.wasPressedThisFrame)
+            {
+                bool hold = !selected[0].HoldGround.Value;
+                foreach (var b in selected) b.SetHoldGroundRpc(hold);
             }
             if (kb.backspaceKey.wasPressedThisFrame)
                 foreach (var b in selected) { b.HaltRpc(); paths.Remove(b); prepared.Remove(b); }
@@ -227,7 +233,9 @@ public class CommandInput : MonoBehaviour
 
         if (mouse.rightButton.isPressed)
         {
-            if (isDrag) DrawGhosts(LineOrders(rightDragStart, dragEnd));
+            var k = Keyboard.current;
+            bool q = k.shiftKey.isPressed && MatchManager.BattleRunning, prep = k.ctrlKey.isPressed && MatchManager.BattleRunning;
+            if (isDrag) DrawGhosts(DragOrders(rightDragStart, dragEnd, k.altKey.isPressed, q ? prep : (bool?)null));
             return;
         }
 
@@ -238,7 +246,8 @@ public class CommandInput : MonoBehaviour
         bool prepare = kb.ctrlKey.isPressed && MatchManager.BattleRunning;  // yerleştirmede hazırlık yok
         if (isDrag)
         {
-            foreach (var o in LineOrders(rightDragStart, dragEnd)) Order(o.battalion, o.center, o.facing, o.width, queue, prepare);
+            foreach (var o in DragOrders(rightDragStart, dragEnd, kb.altKey.isPressed, queue ? prepare : (bool?)null))
+                Order(o.battalion, o.center, o.facing, o.width, queue, prepare);
             return;
         }
 
@@ -302,6 +311,15 @@ public class CommandInput : MonoBehaviour
             paths[b] = path;
         }
         prepared.Clear();
+    }
+
+    // Test aracı (AutoShot): kendi bütün bölüklerini seçip grubu şekliyle taşır.
+    public void MoveOwnGroupShape(Vector3 start, Vector3 end)
+    {
+        ClearSelection();
+        foreach (var b in Battalion.All) if (b.IsOwner) AddToSelection(b);
+        if (selected.Count == 0) return;
+        foreach (var o in GroupShapeOrders(start, end, null)) Order(o.battalion, o.center, o.facing, o.width, false, false);
     }
 
     // Test aracı (AutoShot): yolları çizmeden hazırlık ekler.
@@ -382,6 +400,35 @@ public class CommandInput : MonoBehaviour
             Vector3 from = queue ? PlannedEnd(b, prepare) : b.transform.position;
             Order(b, target + (from - center), keepFacing ? b.transform.forward : Vector3.zero, 0, queue, prepare);
         }
+    }
+
+    List<(Battalion battalion, Vector3 center, Vector3 facing, int width)> DragOrders(Vector3 start, Vector3 end, bool keepShape, bool? queuedFrom) =>
+        keepShape ? GroupShapeOrders(start, end, queuedFrom) : LineOrders(start, end);
+
+    // Grubu şekliyle taşı (M8d): seçili bölüklerin grup cephesine göre göreli yerleri ve yönleri korunur; grup
+    // çizginin ortasına gider ve çizgiye dik yöne (soldan sağa çizilen çizgi ileri) döner. Hat genişlikleri aynı kalır.
+    // Sıraya eklerken (queuedFrom = hazırlık mı) şekil bir önceki planlanan noktalardan alınır.
+    List<(Battalion battalion, Vector3 center, Vector3 facing, int width)> GroupShapeOrders(Vector3 start, Vector3 end, bool? queuedFrom)
+    {
+        Vector3 groupForward = Vector3.zero, center = Vector3.zero;
+        foreach (var b in selected)
+        {
+            groupForward += b.transform.forward;
+            center += queuedFrom.HasValue ? PlannedEnd(b, queuedFrom.Value) : b.transform.position;
+        }
+        center /= selected.Count;
+        groupForward.y = 0f;
+        if (groupForward.sqrMagnitude < 0.01f) groupForward = selected[0].transform.forward; // birbirine bakan bölükler
+        var turn = Quaternion.LookRotation(Vector3.Cross(end - start, Vector3.up).normalized) * Quaternion.Inverse(Quaternion.LookRotation(groupForward));
+        Vector3 mid = (start + end) * 0.5f;
+
+        var orders = new List<(Battalion, Vector3, Vector3, int)>();
+        foreach (var b in selected)
+        {
+            Vector3 from = queuedFrom.HasValue ? PlannedEnd(b, queuedFrom.Value) : b.transform.position;
+            orders.Add((b, mid + turn * (from - center), turn * b.transform.forward, b.FormationWidth.Value));
+        }
+        return orders;
     }
 
     // Sürükleme: çizgi seçili bölüklere soldan sağa eşit bölünür; her biri kendi parçasının

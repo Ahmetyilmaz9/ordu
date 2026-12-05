@@ -8,7 +8,7 @@ public class AutoShot : MonoBehaviour
 {
     const float Interval = 6f;
     string dir, focus;
-    bool retreat, loose, queue, prepare;
+    bool retreat, loose, queue, prepare, group, hold, holdDone;
     int shot;
     float next = 8f;
     int frames;
@@ -29,6 +29,8 @@ public class AutoShot : MonoBehaviour
         shot.loose = System.Array.IndexOf(args, "-loose") >= 0;
         shot.queue = System.Array.IndexOf(args, "-queue") >= 0;
         shot.prepare = System.Array.IndexOf(args, "-prepare") >= 0;
+        shot.group = System.Array.IndexOf(args, "-group") >= 0;
+        shot.hold = System.Array.IndexOf(args, "-hold") >= 0;
         Directory.CreateDirectory(args[i + 1]);
         QualitySettings.vSyncCount = 0;    // ölçüm: ekran tazelemesine kilitlenmesin
         Application.targetFrameRate = -1;
@@ -101,6 +103,30 @@ public class AutoShot : MonoBehaviour
                 }
         }
         if (prepare && shot == 6 && MatchManager.BattleRunning) FindAnyObjectByType<CommandInput>().LaunchPrepared();
+        // "-group": savaşta bir kez kendi bütün bölüklerini şekliyle 30 m geri ve 45° sola dönmüş olarak taşı (M8d testi).
+        if (group && shot == 5 && MatchManager.BattleRunning)
+        {
+            Vector3 c = Vector3.zero, f = Vector3.zero; int n = 0;
+            foreach (var b in Battalion.All) if (b.IsOwner) { c += b.transform.position; f += b.transform.forward; n++; }
+            if (n > 0)
+            {
+                c /= n; f.y = 0f; f.Normalize();
+                Vector3 newF = Quaternion.Euler(0f, -45f, 0f) * f, right = Vector3.Cross(Vector3.up, newF);
+                Vector3 mid = c - f * 30f;
+                FindAnyObjectByType<CommandInput>().MoveOwnGroupShape(mid - right * 20f, mid + right * 20f);
+            }
+        }
+        // "-hold": savaşta bir kez bütün kendi bölüklerini "yerini koru"ya alıp en yakın görünen düşmana saldırt (M8d testi).
+        if (hold && !holdDone && MatchManager.BattleRunning && (holdDone = true))
+            foreach (var b in Battalion.All)
+            {
+                if (!b.IsOwner) continue;
+                b.SetHoldGroundRpc(true);
+                Battalion near = null;
+                foreach (var e in Battalion.All)
+                    if (!e.IsOwner && (near == null || (e.transform.position - b.transform.position).sqrMagnitude < (near.transform.position - b.transform.position).sqrMagnitude)) near = e;
+                if (near != null) b.AttackRpc(near.NetworkObject);
+            }
         // "-retreat": savaşta bir kez bütün kendi bölüklerine yönü koruyarak 30 m geri çekil emri (M8d testi).
         if (retreat && shot == 5 && MatchManager.BattleRunning)
             foreach (var b in Battalion.All)

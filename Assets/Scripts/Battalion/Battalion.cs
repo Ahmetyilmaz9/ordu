@@ -41,6 +41,7 @@ public class Battalion : NetworkBehaviour
     public readonly NetworkVariable<short> BannerSlot = new NetworkVariable<short>(); // sancaktar
     public readonly NetworkVariable<bool> Inspired = new NetworkVariable<bool>(); // bir auranın içinde (etikette gösterilir)
     public readonly NetworkVariable<bool> Loose = new NetworkVariable<bool>(); // açık düzen (M8d)
+    public readonly NetworkVariable<bool> HoldGround = new NetworkVariable<bool>(); // yerini koru (M8d): kovalamaz, kendiliğinden koşmaz
 
     // Asker arası mesafe: açık düzende ×LooseSpacing. Bütün slot/dikdörtgen hesabı buradan okur.
     public float Spacing => definition.slotSpacing * (Loose.Value ? CombatMath.LooseSpacing : 1f);
@@ -52,6 +53,14 @@ public class Battalion : NetworkBehaviour
         if (rpcParams.Receive.SenderClientId != OwnerClientId || IsRouting || definition.fixedFormation || Loose.Value == loose) return;
         Loose.Value = loose;
         StartTransition();
+    }
+
+    // Yerini koru: saldırı emrinde hedef kaçarsa kovalamaz (durur), yaklaşırken kendiliğinden koşuya geçmez.
+    [Rpc(SendTo.Server)]
+    public void SetHoldGroundRpc(bool hold, RpcParams rpcParams = default)
+    {
+        if (rpcParams.Receive.SenderClientId != OwnerClientId) return;
+        HoldGround.Value = hold;
     }
 
     // Sunucu: bu karede etkiyen aura (CombatSystem her kare yazar; en güçlüsü geçerli, üst üste binmez).
@@ -421,7 +430,7 @@ public class Battalion : NetworkBehaviour
     {
         var target = AttackTarget;
         if (target == null) return;
-        if (!target.IsSpawned || !FogSystem.TeamSees(Team.Value, target))
+        if (!target.IsSpawned || !FogSystem.TeamSees(Team.Value, target) || HoldGround.Value && target.IsRouting)
         {
             AttackTarget = null;
             moving = false;
@@ -441,7 +450,7 @@ public class Battalion : NetworkBehaviour
             return;
         }
         destination = new Vector3(target.transform.position.x, 0f, target.transform.position.z);
-        autoCharge = !IsRanged && to.magnitude < AutoChargeDistance;
+        autoCharge = !IsRanged && !HoldGround.Value && to.magnitude < AutoChargeDistance;
         moving = true;
     }
 

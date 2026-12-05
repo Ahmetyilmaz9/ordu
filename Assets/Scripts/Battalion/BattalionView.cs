@@ -641,7 +641,7 @@ public class BattalionView : MonoBehaviour
         bool routing = battalion.IsRouting;
         if (routing && Mathf.Repeat(Time.time, 0.6f) < 0.3f) return;
         GUI.color = Selected ? Color.white : TeamColor;
-        string formation = Formation.DisplayName(battalion.Type.Value) + (battalion.Loose.Value ? " · açık düzen" : "") + (battalion.IsTransitioning ? " (diziliyor…)" : "");
+        string formation = Formation.DisplayName(battalion.Type.Value) + (battalion.Loose.Value ? " · açık düzen" : "") + (battalion.HoldGround.Value ? " · yerini koru" : "") + (battalion.IsTransitioning ? " (diziliyor…)" : "");
         string state = Morale.DisplayName(battalion.Status.Value) + " · "
                        + (battalion.InCombat.Value ? "⚔ " : "") + (battalion.Running.Value ? "koşu " : "")
                        + $"yorgunluk %{100 - battalion.StaminaPercent.Value}";
