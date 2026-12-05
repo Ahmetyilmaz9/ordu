@@ -595,6 +595,42 @@ gitme, kontrol grupları, saldır/dur/koş/ateşi tut. Eksik olan araçlar:
 Sıra önerisi: yönü koruyarak yürü → açık/sık düzen → emir sırası → hazırla/başlat → grubu şekliyle taşı →
 yerini koru. Her biri ayrı küçük adım, her adımda bot maçı + oyuncu denemesi.
 
+> **1. Yönü koruyarak yürü — yapıldı (2026-12-05, build'de test edildi).** **Alt + sağ tık** (`CommandInput`):
+> seçili bölükler aralarındaki mesafeyi koruyup gider, cephe dönmez (mevcut `MoveRpc`'nin `facing` parametresi =
+> bölüğün o anki yönü). Yeni olan iki şey: (1) yürüyüş hızı cepheye göre (`Battalion.DirectionSpeedFactor`): ileri
+> ×1, yana ×0,75, geri ×0,5 — bütün hareketlerde geçerli (sürükleyerek ters yöne hat çizmek de artık yavaş), kaçan
+> hariç; (2) istemcide asker, adımı cepheden 60°'den fazla sapıyorsa cepheye bakmaya devam eder (geri geri yürür).
+> Test: `-autoshot <klasör> -focus kargili -retreat` → savaşta bütün bölükler bir kez 30 m geri çekilir; kargılılar
+> sırtı geride, kargı düşmana dönük geriledi. Kestirme: geri yürürken ileri yürüme klibi oynuyor (ayrı klip yok).
+
+> **2. Açık / sık düzen — yapıldı (2026-12-05, build'de test edildi).** **G** seçili bölükleri açık ↔ sık düzene alır
+> (`Battalion.Loose`, `SetLooseRpc`); değişim formasyon geçişi sayılır (4,5 sn yavaş + savunmasız). Açıkken asker arası
+> mesafe ×1,6 (`Battalion.Spacing` — slot, dikdörtgen, ölüm seçimi, hayalet önizleme hepsi buradan okur). Etkiler
+> (`CombatMath.Loose*`): ok/kurşun kaybı ×0,6; gülle ayrıca çarpan almaz, seyrek hatta zaten az askere değer;
+> yakın dövüş kaybı ×1,3, temas cephesinde daha az asker dövüşür (mesafe büyüdü); şarj darbesi ×1,5 ve **açık
+> düzendeki kargı önden şarjı karşılayamaz**. Topçu (`fixedFormation`) değiştiremez. Etiket "Hat · açık düzen".
+> Test: `-autoshot <klasör> -loose` → savaşta bütün bölükler bir kez açılır; seyrekleşme ve etiket görüldü.
+>
+> **3. Emir sırası — yapıldı (2026-12-05, build'de test edildi).** **Shift + sağ tık / sürükle** (`CommandInput`,
+> yalnız savaşta): emir sıraya eklenir (`Battalion.QueueMoveRpc`, en çok `MaxQueuedOrders` = 8). Bölük boştaysa hemen
+> başlar, değilse önceki yürüyüş bitince sıradakine geçer (`NextOrder`). Sırasız hareket, saldırı, dur ve bozgun sırayı
+> siler (`ClearOrders`). Kalan emir sayısı `QueuedOrders` ile istemciye gider; istemci seçili bölüklerin planlanan
+> yolunu beyaz çizgiyle gösterir (`DrawPaths`), sıradaki ilk emir de bir öncekinin bitiş noktasından/genişliğinden
+> önizlenir (`PlannedEnd`). Kestirme: sıraya yalnız yürüyüş girer (saldırı emri sırayı siler, sıraya eklenmez).
+> Test: `-autoshot <klasör> -queue` → savaşta bütün bölükler bir kez "25 m geri, sonra 25 m sağa" sırası alır;
+> bölükler iki adımda yer değiştirdi, topçu yeniden kuruldu. Çizgi bu testte görünmez (RPC doğrudan çağrılıyor),
+> oyuncu denemesinde bakılmalı.
+>
+> **4. Hazırla → birlikte başlat — yapıldı (2026-12-05, build'de test edildi).** **Ctrl + sağ tık / sürükle**
+> (yalnız savaşta) emri gönderilmez, istemcide bekletir (`CommandInput.prepared`); **Ctrl + Shift** hazırlanan emre
+> nokta ekler. Hazırlanan yollar sarı çizilir ve seçim değişse de görünür; ekranın üstünde "Hazır emir: N bölük —
+> Space ile başlat". **Space** bütün hazırlanan emirleri aynı karede yollar (`LaunchPrepared`: ilk nokta `MoveRpc`,
+> kalanı `QueueMoveRpc`), yani sunucuya aynı tick'te varırlar — **sunucuda değişiklik yok**. Doğrudan emir, saldırı,
+> dur ya da bozgun o bölüğün hazırlığını siler. Kullanım: sol yarıyı seç → Ctrl+sürükle, sağ yarıyı seç →
+> Ctrl+sürükle, Space. Kestirme: saldırı emri hazırlanamaz (Ctrl ile düşmana tıklamak oraya yürüme hazırlar).
+> Test: `-autoshot <klasör> -prepare` → savaşta bütün bölüklere "40 m yana aç" hazırlanır (sarı yollar görüldü),
+> bir çekim sonra hepsi birlikte açıldı.
+
 ### M9+ — Topçu
 **Ayrı bir sistem, v1'e girmemeli.** Sabit konum, kurulum süresi, minimum menzil,
 balistik yay, yeniden doldurma, dost ateşi, ayrı mürettebat modeli. Diğer dört

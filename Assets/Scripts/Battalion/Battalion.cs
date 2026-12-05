@@ -40,6 +40,19 @@ public class Battalion : NetworkBehaviour
     public readonly NetworkVariable<byte> MoralePercent = new NetworkVariable<byte>(100);
     public readonly NetworkVariable<short> BannerSlot = new NetworkVariable<short>(); // sancaktar
     public readonly NetworkVariable<bool> Inspired = new NetworkVariable<bool>(); // bir auranın içinde (etikette gösterilir)
+    public readonly NetworkVariable<bool> Loose = new NetworkVariable<bool>(); // açık düzen (M8d)
+
+    // Asker arası mesafe: açık düzende ×LooseSpacing. Bütün slot/dikdörtgen hesabı buradan okur.
+    public float Spacing => definition.slotSpacing * (Loose.Value ? CombatMath.LooseSpacing : 1f);
+
+    // Açık/sık düzen: geçiş sayılır (yavaş ve savunmasız) — zamanlaması oyuncunun kararı.
+    [Rpc(SendTo.Server)]
+    public void SetLooseRpc(bool loose, RpcParams rpcParams = default)
+    {
+        if (rpcParams.Receive.SenderClientId != OwnerClientId || IsRouting || definition.fixedFormation || Loose.Value == loose) return;
+        Loose.Value = loose;
+        StartTransition();
+    }
 
     // Sunucu: bu karede etkiyen aura (CombatSystem her kare yazar; en güçlüsü geçerli, üst üste binmez).
     public float AuraAttack { get; private set; } = 1f;
@@ -107,7 +120,7 @@ public class Battalion : NetworkBehaviour
 
     // Ön safın ortasındaki hayattaki asker (sancaktar yeri).
     int FrontCenterAlive() =>
-        CombatMath.PickCasualty(Type.Value, FormationWidth.Value, SoldierCount.Value, definition.slotSpacing,
+        CombatMath.PickCasualty(Type.Value, FormationWidth.Value, SoldierCount.Value, Spacing,
             Alive.Value, HitSide.Front, 0f);
 
     public override void OnNetworkDespawn() => All.Remove(this);
@@ -116,10 +129,10 @@ public class Battalion : NetworkBehaviour
     public bool IsTransitioning => NetworkManager != null && NetworkManager.ServerTime.Time < TransitionEndTime.Value;
 
     public Vector2 HalfExtents(out float maxRadius) =>
-        Formation.HalfExtents(Type.Value, FormationWidth.Value, SoldierCount.Value, definition.slotSpacing, out maxRadius);
+        Formation.HalfExtents(Type.Value, FormationWidth.Value, SoldierCount.Value, Spacing, out maxRadius);
 
     public Vector3 SlotLocalOffset(int slot) =>
-        Formation.SlotLocalOffset(Type.Value, slot, FormationWidth.Value, SoldierCount.Value, definition.slotSpacing);
+        Formation.SlotLocalOffset(Type.Value, slot, FormationWidth.Value, SoldierCount.Value, Spacing);
 
     public Vector3 SlotWorldPosition(int slot) => transform.TransformPoint(SlotLocalOffset(slot));
 
@@ -128,13 +141,13 @@ public class Battalion : NetworkBehaviour
 
     Obb GetObb(Vector3 position) =>
         new Obb(position, transform.right, transform.forward,
-            HalfExtents(out _) + Vector2.one * (definition.slotSpacing * 0.5f));
+            HalfExtents(out _) + Vector2.one * (Spacing * 0.5f));
 
     // Dünya noktası bölüğün dikdörtgeni içinde mi (seçim için, bir slot payıyla).
     public bool Contains(Vector3 worldPoint)
     {
         Vector3 local = transform.InverseTransformPoint(worldPoint);
-        Vector2 half = HalfExtents(out _) + Vector2.one * definition.slotSpacing;
+        Vector2 half = HalfExtents(out _) + Vector2.one * Spacing;
         return Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.z) <= half.y;
     }
 
@@ -145,6 +158,45 @@ public class Battalion : NetworkBehaviour
         // Güven sınırı: sadece sahibi emir verebilir, değerler geçerli olmalı.
         if (rpcParams.Receive.SenderClientId != OwnerClientId || IsRouting) return;
         if (!IsFinite(target) || !IsFinite(facing)) return;
+        ClearOrders(); // yeni emir sırayı siler
+        StartMove(target, facing, lineWidth);
+    }
+
+    // Emir sırası (M8d, Shift + sağ tık): bölük boştaysa hemen, değilse mevcut hareket bitince sırayla.
+    // Saldırı, dur, yeni (Shift'siz) emir ve kaçış sırayı siler.
+    public const int MaxQueuedOrders = 8;
+    readonly Queue<(Vector3 target, Vector3 facing, int width)> orders = new Queue<(Vector3, Vector3, int)>();
+
+    [Rpc(SendTo.Server)]
+    public void QueueMoveRpc(Vector3 target, Vector3 facing, int lineWidth, RpcParams rpcParams = default)
+    {
+        if (rpcParams.Receive.SenderClientId != OwnerClientId || IsRouting || MatchManager.Deploying) return;
+        if (!IsFinite(target) || !IsFinite(facing) || orders.Count >= MaxQueuedOrders) return;
+        if (!moving && AttackTarget == null) StartMove(target, facing, lineWidth);
+        else orders.Enqueue((target, facing, lineWidth));
+        QueuedOrders.Value = (byte)orders.Count;
+    }
+
+    // İstemci (sahibi) sıradaki noktaları çizmek için bekleyen emir sayısını bilir.
+    public readonly NetworkVariable<byte> QueuedOrders = new NetworkVariable<byte>();
+
+    void ClearOrders()
+    {
+        orders.Clear();
+        if (QueuedOrders.Value != 0) QueuedOrders.Value = 0;
+    }
+
+    // Hareket bitti (ve saldırı yok): sıradaki emre geç.
+    void NextOrder()
+    {
+        if (moving || AttackTarget != null || IsRouting || orders.Count == 0) return;
+        var (target, facing, width) = orders.Dequeue();
+        QueuedOrders.Value = (byte)orders.Count;
+        StartMove(target, facing, width);
+    }
+
+    void StartMove(Vector3 target, Vector3 facing, int lineWidth)
+    {
         AttackTarget = null; // yeni hareket emri saldırıyı bozar
 
         destination = new Vector3(
@@ -351,6 +403,7 @@ public class Battalion : NetworkBehaviour
         if (!targetRef.TryGet(out NetworkObject obj) || !obj.TryGetComponent(out Battalion target)) return;
         if (target.Team.Value == Team.Value || !FogSystem.TeamSees(Team.Value, target)) return;
         AttackTarget = target;
+        ClearOrders();
         hasFinalFacing = false;
     }
 
@@ -360,6 +413,7 @@ public class Battalion : NetworkBehaviour
         if (rpcParams.Receive.SenderClientId != OwnerClientId || IsRouting) return;
         AttackTarget = null;
         moving = false;
+        ClearOrders();
     }
 
     // Saldırı hedefini takip: hedef kaybolursa (öldü, kaçıp sise girdi) dur.
@@ -394,6 +448,7 @@ public class Battalion : NetworkBehaviour
     void StartRout()
     {
         AttackTarget = null;
+        ClearOrders();
         // Kontrol oyuncudan çıkar, kendi tarafının kenarına koşar (düşmanın arkasına değil). Yakındaki dostlar sarsılır.
         // Her kaçış moral tavanını düşürür: 75, 50, 25 → üçüncü kaçıştan toparlanılamaz (25 < RallyAbove).
         moraleCeiling -= Morale.CeilingDropPerRout;
@@ -454,6 +509,7 @@ public class Battalion : NetworkBehaviour
         if (!IsRouting) FollowAttackTarget(dt);
         if (moving) Move(runningNow, dt);
         else currentSpeed = 0f;
+        NextOrder();
         UpdateDeploy(moving);
 
         // Kaçan bölük harita kenarına varınca sahadan çıkar (zaferde yok sayılır).
@@ -487,7 +543,8 @@ public class Battalion : NetworkBehaviour
 
         // Geçişte (formasyon değişimi) yavaş.
         float targetSpeed = (running ? definition.runSpeed : definition.walkSpeed)
-                            * (IsTransitioning ? definition.transitionSpeedFactor : 1f);
+                            * (IsTransitioning ? definition.transitionSpeedFactor : 1f)
+                            * (IsRouting ? 1f : DirectionSpeedFactor(Vector3.Dot(transform.forward, toTarget / distance))); // kaçan dönerken yavaşlamaz
         // Hızlanma ve varışta yavaşlama (kütle hissi). Saldırıda hedefe frenlemeden girer (şarj).
         float accel = Mathf.Max(0.1f, definition.acceleration), brake = accel * 1.5f;
         if (AttackTarget == null) targetSpeed = Mathf.Min(targetSpeed, Mathf.Sqrt(2f * brake * distance) + 0.3f);
@@ -498,6 +555,9 @@ public class Battalion : NetworkBehaviour
         transform.position += step;
         ServerSpeed = step.magnitude / dt;
     }
+
+    // Cepheye göre yürüyüş: ileri tam hız, yana ×0,75, geri ×0,5 (yönü koruyarak çekilmek yavaş ve pahalı).
+    public static float DirectionSpeedFactor(float forwardDot) => Mathf.Lerp(0.5f, 1f, (Mathf.Clamp(forwardDot, -1f, 1f) + 1f) * 0.5f);
 
     // Yeni konum bir düşmanla çakışıyor ve adım ona doğruysa hareket yok.
     bool BlockedByEnemy(Vector3 next, Vector3 step)

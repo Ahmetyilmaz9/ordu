@@ -122,7 +122,7 @@ public class CombatSystem : MonoBehaviour
             ? Formation.EffectiveWidth(self.Type.Value, self.FormationWidth.Value, self.SoldierCount.Value)
             : Formation.RankCount(self.SoldierCount.Value,
                 Formation.EffectiveWidth(self.Type.Value, self.FormationWidth.Value, self.SoldierCount.Value));
-        int fighters = Mathf.FloorToInt(length / def.slotSpacing) + 1;
+        int fighters = Mathf.FloorToInt(length / self.Spacing) + 1;
         return Mathf.Min(fighters, edgeCapacity, self.AliveCount);
     }
 
@@ -130,7 +130,8 @@ public class CombatSystem : MonoBehaviour
     {
         float fatigue = (0.5f + 0.5f * attacker.Stamina01) * Morale.AttackFactor(attacker.Status.Value);
         float vulnerable = (defender.IsTransitioning ? transitionVulnerability : 1f)
-                           * (defender.IsRouting ? pursuitMultiplier : 1f);
+                           * (defender.IsRouting ? pursuitMultiplier : 1f)
+                           * (defender.Loose.Value ? CombatMath.LooseMeleeTaken : 1f); // açık düzen yakında dağınık
         return CombatMath.MeleeKillsPerSec(fighters, attacker.Definition, defender.Definition) * fatigue * attacker.AuraAttack
                * CombatMath.SideMultiplier(sideOnDefender, defender.Type.Value) * vulnerable;
     }
@@ -145,9 +146,12 @@ public class CombatSystem : MonoBehaviour
 
         float impact = fighters * attacker.ServerSpeed * attacker.Definition.chargeImpact
                        * (0.5f + 0.5f * attacker.Stamina01)
-                       * CombatMath.SideMultiplier(sideOnDefender, defender.Type.Value);
+                       * CombatMath.SideMultiplier(sideOnDefender, defender.Type.Value)
+                       * (defender.Loose.Value ? CombatMath.LooseChargeTaken : 1f);
 
-        float brace = sideOnDefender == HitSide.Front && !defender.IsTransitioning ? defender.Definition.antiChargeFront : 0f;
+        // Açık düzendeki kargı hattı duvar olamaz.
+        float brace = sideOnDefender == HitSide.Front && !defender.IsTransitioning && !defender.Loose.Value
+            ? defender.Definition.antiChargeFront : 0f;
         killsOnDefender += impact * (1f - brace);
         killsOnAttacker += impact * brace;
     }
@@ -196,7 +200,8 @@ public class CombatSystem : MonoBehaviour
         float kills = CombatMath.VolleyKills(shooters, def, target.Definition, distance)
                       * Morale.AttackFactor(shooter.Status.Value) * shooter.AuraAttack
                       * CombatMath.SideMultiplier(side, target.Type.Value)
-                      * (target.IsTransitioning ? transitionVulnerability : 1f);
+                      * (target.IsTransitioning ? transitionVulnerability : 1f)
+                      * (target.Loose.Value ? CombatMath.LooseMissileTaken : 1f); // gülle ayrıca: seyrek hatta az asker
 
         inFlight.Add(new Volley
         {
@@ -298,7 +303,7 @@ public class CombatSystem : MonoBehaviour
         while (pending >= 1f)
         {
             int slot = CombatMath.PickCasualty(victim.Type.Value, victim.FormationWidth.Value,
-                victim.SoldierCount.Value, def.slotSpacing, victim.Alive.Value, side, contactCenter);
+                victim.SoldierCount.Value, victim.Spacing, victim.Alive.Value, side, contactCenter);
             if (slot < 0) break;
             victim.ServerKill(slot, moraleMultiplier);
             pending -= 1f;

@@ -8,6 +8,7 @@ public class AutoShot : MonoBehaviour
 {
     const float Interval = 6f;
     string dir, focus;
+    bool retreat, loose, queue, prepare;
     int shot;
     float next = 8f;
     int frames;
@@ -24,6 +25,10 @@ public class AutoShot : MonoBehaviour
         shot.dir = args[i + 1];
         int f = System.Array.IndexOf(args, "-focus");
         if (f >= 0 && f + 1 < args.Length) shot.focus = args[f + 1];
+        shot.retreat = System.Array.IndexOf(args, "-retreat") >= 0;
+        shot.loose = System.Array.IndexOf(args, "-loose") >= 0;
+        shot.queue = System.Array.IndexOf(args, "-queue") >= 0;
+        shot.prepare = System.Array.IndexOf(args, "-prepare") >= 0;
         Directory.CreateDirectory(args[i + 1]);
         QualitySettings.vSyncCount = 0;    // ölçüm: ekran tazelemesine kilitlenmesin
         Application.targetFrameRate = -1;
@@ -67,6 +72,39 @@ public class AutoShot : MonoBehaviour
         frames = 0;
         frameTime = 0f;
         ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"shot_{shot:000}.png"));
+        // "-loose": savaşta bir kez bütün kendi bölüklerini açık düzene al (M8d testi).
+        if (loose && shot == 5 && MatchManager.BattleRunning)
+            foreach (var b in Battalion.All)
+                if (b.IsOwner) b.SetLooseRpc(true);
+        // "-queue": savaşta bir kez bütün kendi bölüklerine sıralı iki emir: 25 m geri, sonra 25 m sağa (M8d testi).
+        if (queue && shot == 5 && MatchManager.BattleRunning)
+            foreach (var b in Battalion.All)
+                if (b.IsOwner)
+                {
+                    Vector3 back = b.transform.position - b.transform.forward * 25f;
+                    b.QueueMoveRpc(back, Vector3.zero, 0);
+                    b.QueueMoveRpc(back + b.transform.right * 25f, b.transform.forward, 0);
+                }
+        // "-prepare": savaşta kendi bölüklerinin hepsine "40 m yana aç" emri hazırlanır (sol yarı sola, sağ yarı sağa),
+        // bir sonraki çekimde (sarı yollar görünür) Space'e basılmış gibi hepsi birlikte başlar (M8d testi).
+        if (prepare && shot == 5 && MatchManager.BattleRunning)
+        {
+            var input = FindAnyObjectByType<CommandInput>();
+            Vector3 mid = Vector3.zero; int n = 0;
+            foreach (var b in Battalion.All) if (b.IsOwner) { mid += b.transform.position; n++; }
+            mid /= Mathf.Max(1, n);
+            foreach (var b in Battalion.All)
+                if (b.IsOwner)
+                {
+                    float side = Mathf.Sign(Vector3.Dot(b.transform.position - mid, b.transform.right));
+                    input.Prepare(b, b.transform.position + b.transform.right * side * 40f, b.transform.forward);
+                }
+        }
+        if (prepare && shot == 6 && MatchManager.BattleRunning) FindAnyObjectByType<CommandInput>().LaunchPrepared();
+        // "-retreat": savaşta bir kez bütün kendi bölüklerine yönü koruyarak 30 m geri çekil emri (M8d testi).
+        if (retreat && shot == 5 && MatchManager.BattleRunning)
+            foreach (var b in Battalion.All)
+                if (b.IsOwner) b.MoveRpc(b.transform.position - b.transform.forward * 30f, b.transform.forward, 0);
         shot++;
     }
 }

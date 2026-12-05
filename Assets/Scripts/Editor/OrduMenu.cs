@@ -225,6 +225,14 @@ public static class OrduMenu
         Check(Mathf.Abs(CombatMath.VolleyKills(50, musket, foot, 50f) - point * 0.4f) < 0.01f, "menzil sonunda %40");
         Object.DestroyImmediate(musket); Object.DestroyImmediate(foot);
 
+        // Yönü koruyarak yürü (M8d)
+        Check(Battalion.DirectionSpeedFactor(1f) == 1f && Mathf.Abs(Battalion.DirectionSpeedFactor(0f) - 0.75f) < 1e-4f
+              && Mathf.Abs(Battalion.DirectionSpeedFactor(-1f) - 0.5f) < 1e-4f, "ileri tam, yana ×0,75, geri ×0,5");
+
+        // Açık / sık düzen (M8d)
+        Check(CombatMath.LooseSpacing > 1f && CombatMath.LooseMissileTaken < 1f && CombatMath.LooseMeleeTaken > 1f
+              && CombatMath.LooseChargeTaken > 1f, "açık düzen: seyrek, mermiye az, yakın dövüş ve şarja çok kayıp");
+
         // Topçu (M9)
         Check(CombatMath.GunCount(10, 2) == 5 && CombatMath.GunCount(10, 0) == 0, "batarya: 10 sıra / 2 = 5 top; topsuz 0");
         Check(CombatMath.GunOf(0, 10, 2) == 0 && CombatMath.GunOf(3, 10, 2) == 1 && CombatMath.GunOf(13, 10, 2) == 1

@@ -90,6 +90,12 @@ public static class CombatMath
     public static int Shooters(int alive, int width, int shootingRanks) =>
         shootingRanks <= 0 ? alive : Mathf.Min(alive, width * shootingRanks);
 
+    // ---- Açık / sık düzen (M8d) ----
+    public const float LooseSpacing = 1.6f;      // asker arası mesafe çarpanı
+    public const float LooseMissileTaken = 0.6f; // ok/kurşun kaybı ×
+    public const float LooseMeleeTaken = 1.3f;   // yakın dövüş kaybı ×
+    public const float LooseChargeTaken = 1.5f;  // şarj darbesi ×; kargı da önden şarjı karşılayamaz
+
     // ---- Topçu (M9) ----
 
     // Toplu bölük: her top bir sıra (file) grubunun mürettebatı (bütün saflar). Top sayısı = genişlik / grup.

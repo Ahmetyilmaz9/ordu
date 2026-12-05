@@ -6,8 +6,11 @@ using UnityEngine.InputSystem;
 // İstemci tarafı Total War tarzı kontroller. Seçim replike edilmez, sunucuya sadece emir gider.
 // Sol tık: seç (Shift ekle, çift tık aynı tipten hepsi) · sol tık sürükle: kutuyla seç · Ctrl+A: hepsi
 // Sağ tık: zemine = git, düşmana = saldır (takip eder) · sağ tık sürükle: hat çiz (hayalet önizlemeli)
+// Alt + sağ tık: yönü koruyarak yürü (cephe düşmana dönük yana/geri çekil)
+// Shift + sağ tık / sürükle: emir sırasına ekle (bölük önceki noktaya varınca devam eder)
+// Ctrl + sağ tık / sürükle: emri hazırla (bekler, sarı yol) · Space: hazırlanan bütün emirler aynı anda başlar
 // Ctrl+0-9 grup ata, 0-9 grubu seç (iki kez = kamerayı götür) · Z/X/C/V: Hat/Kolon/Kare/Kama
-// R: koş/yürü · F: ateşi tut/serbest · Backspace: dur
+// R: koş/yürü · F: ateşi tut/serbest · G: açık/sık düzen · Backspace: dur
 public class CommandInput : MonoBehaviour
 {
     const float MinDragMeters = 3f;
@@ -98,11 +101,18 @@ public class CommandInput : MonoBehaviour
                 bool hold = !selected[0].HoldFire.Value;
                 foreach (var b in selected) if (b.IsRanged) b.SetHoldFireRpc(hold);
             }
+            if (kb.gKey.wasPressedThisFrame)
+            {
+                bool loose = !selected[0].Loose.Value;
+                foreach (var b in selected) b.SetLooseRpc(loose);
+            }
             if (kb.backspaceKey.wasPressedThisFrame)
-                foreach (var b in selected) b.HaltRpc();
+                foreach (var b in selected) { b.HaltRpc(); paths.Remove(b); prepared.Remove(b); }
         }
+        if (kb.spaceKey.wasPressedThisFrame) LaunchPrepared();
 
         HandleRightButton(cam, mouse, overUi);
+        DrawPaths();
     }
 
     // ---- Seçim ----
@@ -223,19 +233,132 @@ public class CommandInput : MonoBehaviour
 
         // Bırakıldı
         rightDragging = false;
+        var kb = Keyboard.current;
+        bool queue = kb.shiftKey.isPressed && MatchManager.BattleRunning;   // yerleştirmede sıra yok
+        bool prepare = kb.ctrlKey.isPressed && MatchManager.BattleRunning;  // yerleştirmede hazırlık yok
         if (isDrag)
         {
-            foreach (var o in LineOrders(rightDragStart, dragEnd)) o.battalion.MoveRpc(o.center, o.facing, o.width);
+            foreach (var o in LineOrders(rightDragStart, dragEnd)) Order(o.battalion, o.center, o.facing, o.width, queue, prepare);
             return;
         }
 
         var enemy = EnemyAt(rightDragStart);
-        if (enemy != null)
+        if (enemy != null && !prepare)
         {
-            foreach (var b in selected) b.AttackRpc(enemy.NetworkObject);
+            foreach (var b in selected) { b.AttackRpc(enemy.NetworkObject); paths.Remove(b); prepared.Remove(b); }
             return;
         }
-        IssuePointOrder(rightDragStart);
+        IssuePointOrder(rightDragStart, kb.altKey.isPressed, queue, prepare);
+    }
+
+    // ---- Emir sırası (M8d) ----
+    // Sunucu sırayı tutar; istemci kendi verdiği noktaları hatırlar ve sunucudaki bekleyen sayıya göre kırpar.
+    readonly Dictionary<Battalion, List<Vector3>> paths = new Dictionary<Battalion, List<Vector3>>();
+    readonly Dictionary<Battalion, LineRenderer> pathLines = new Dictionary<Battalion, LineRenderer>();
+
+    void Order(Battalion b, Vector3 target, Vector3 facing, int width, bool queue, bool prepare)
+    {
+        if (prepare)
+        {
+            // Hazırlık yalnız istemcide bekler; Shift ile hazırlanan emre nokta eklenir, Shift'siz yenisi yerine geçer.
+            if (!queue || !prepared.TryGetValue(b, out var plan)) prepared[b] = plan = new List<(Vector3, Vector3, int)>();
+            if (plan.Count < Battalion.MaxQueuedOrders + 1) plan.Add((target, facing, width));
+            return;
+        }
+        prepared.Remove(b); // doğrudan emir hazırlığı geçersiz kılar
+        if (!queue) { b.MoveRpc(target, facing, width); paths[b] = new List<Vector3> { target }; return; }
+        b.QueueMoveRpc(target, facing, width);
+        if (!paths.TryGetValue(b, out var list)) paths[b] = list = new List<Vector3>();
+        if (list.Count < Battalion.MaxQueuedOrders + 1) list.Add(target);
+    }
+
+    // Sıradaki noktanın başlangıcı: son sıradaki nokta (yoksa bölüğün yeri). Hazırlıkta: son hazırlanan nokta.
+    Vector3 PlannedEnd(Battalion b, bool prepare)
+    {
+        if (prepare) return prepared.TryGetValue(b, out var plan) && plan.Count > 0 ? plan[plan.Count - 1].target : b.transform.position;
+        return paths.TryGetValue(b, out var list) && list.Count > 0 ? list[list.Count - 1] : b.transform.position;
+    }
+
+    // ---- Hazırla → birlikte başlat (M8d) ----
+    // Emirler istemcide bekler; Space'te hepsinin RPC'si aynı karede gider, sunucuya aynı tick'te varır.
+    // İlk nokta yeni emir (eski sırayı siler), kalanı sıraya eklenir.
+    readonly Dictionary<Battalion, List<(Vector3 target, Vector3 facing, int width)>> prepared =
+        new Dictionary<Battalion, List<(Vector3, Vector3, int)>>();
+
+    public int PreparedCount => prepared.Count;
+
+    public void LaunchPrepared()
+    {
+        foreach (var (b, plan) in prepared)
+        {
+            if (b == null || !b.IsSpawned || b.IsRouting || plan.Count == 0) continue;
+            var path = new List<Vector3>();
+            for (int k = 0; k < plan.Count; k++)
+            {
+                var (target, facing, width) = plan[k];
+                if (k == 0) b.MoveRpc(target, facing, width); else b.QueueMoveRpc(target, facing, width);
+                path.Add(target);
+            }
+            paths[b] = path;
+        }
+        prepared.Clear();
+    }
+
+    // Test aracı (AutoShot): yolları çizmeden hazırlık ekler.
+    public void Prepare(Battalion b, Vector3 target, Vector3 facing) => Order(b, target, facing, 0, false, true);
+
+    // Seçili bölüğün yolu: bölük → kalan noktalar. Varılan nokta düşer; sunucu sırayı sildiyse (saldırı, kaçış) yol da silinir.
+    void DrawPaths()
+    {
+        var stale = new List<Battalion>();
+        foreach (var (b, list) in paths)
+        {
+            if (b == null || !b.IsSpawned || b.IsRouting) { stale.Add(b); continue; }
+            int keep = b.QueuedOrders.Value + 1;                      // bekleyenler + şu an gidilen
+            if (list.Count > keep) list.RemoveRange(0, list.Count - keep);
+            Vector3 p = b.transform.position; p.y = 0f;
+            if (list.Count > 0 && b.QueuedOrders.Value == 0 && (list[0] - p).magnitude < 3f) list.RemoveAt(0);
+            if (list.Count == 0) stale.Add(b);
+        }
+        foreach (var b in stale) paths.Remove(b);
+
+        var dead = new List<Battalion>();
+        foreach (var b in prepared.Keys) if (b == null || !b.IsSpawned || b.IsRouting) dead.Add(b);
+        foreach (var b in dead) prepared.Remove(b);
+
+        // Hazırlanan yol sarı, hep görünür (Space'e basmadan bütün planı görmek için); yürüyen yol beyaz, yalnız seçiliyken.
+        foreach (var (b, line) in pathLines)
+            if (line != null) line.enabled = b != null && (prepared.ContainsKey(b) || paths.ContainsKey(b) && selected.Contains(b));
+        foreach (var (b, plan) in prepared)
+        {
+            var line = PathLine(b);
+            line.startColor = line.endColor = new Color(1f, 0.85f, 0.2f, 0.8f);
+            line.positionCount = plan.Count + 1;
+            line.SetPosition(0, b.transform.position + Vector3.up * 0.3f);
+            for (int k = 0; k < plan.Count; k++) line.SetPosition(k + 1, plan[k].target + Vector3.up * 0.3f);
+        }
+        foreach (var (b, list) in paths)
+        {
+            if (!selected.Contains(b) || prepared.ContainsKey(b)) continue;
+            var line = PathLine(b);
+            line.startColor = line.endColor = new Color(1f, 1f, 1f, 0.6f);
+            line.positionCount = list.Count + 1;
+            line.SetPosition(0, b.transform.position + Vector3.up * 0.3f);
+            for (int k = 0; k < list.Count; k++) line.SetPosition(k + 1, list[k] + Vector3.up * 0.3f);
+        }
+    }
+
+    LineRenderer PathLine(Battalion b)
+    {
+        if (!pathLines.TryGetValue(b, out var line) || line == null)
+        {
+            line = new GameObject("OrderPath").AddComponent<LineRenderer>();
+            line.widthMultiplier = 0.3f;
+            line.material = new Material(b.Roster.smokeMaterial) { mainTexture = Texture2D.whiteTexture };
+            pathLines[b] = line;
+        }
+        line.enabled = true;
+        return line;
     }
 
     // Görünen (yani istemcide var olan) bir düşman bölüğün üstüne mi tıklandı?
@@ -247,11 +370,18 @@ public class CommandInput : MonoBehaviour
     }
 
     // Tıklama: bölükler aralarındaki mesafeyi koruyarak gider, varışta yön değişmez.
-    void IssuePointOrder(Vector3 target)
+    // Alt basılıysa yönü korur: bölük cephesini çevirmeden yana/geriye yürür (geri yavaş; sunucu Battalion.Move).
+    // Sıraya eklerken düzen bir önceki noktalara göre korunur.
+    void IssuePointOrder(Vector3 target, bool keepFacing, bool queue, bool prepare)
     {
-        Vector3 center = Center(selected);
+        Vector3 center = Vector3.zero;
+        foreach (var b in selected) center += queue ? PlannedEnd(b, prepare) : b.transform.position;
+        center /= selected.Count;
         foreach (var b in selected)
-            b.MoveRpc(target + (b.transform.position - center), Vector3.zero, 0);
+        {
+            Vector3 from = queue ? PlannedEnd(b, prepare) : b.transform.position;
+            Order(b, target + (from - center), keepFacing ? b.transform.forward : Vector3.zero, 0, queue, prepare);
+        }
     }
 
     // Sürükleme: çizgi seçili bölüklere soldan sağa eşit bölünür; her biri kendi parçasının
@@ -270,7 +400,7 @@ public class CommandInput : MonoBehaviour
         for (int i = 0; i < ordered.Count; i++)
         {
             var b = ordered[i];
-            int width = Mathf.RoundToInt(step.magnitude / b.Definition.slotSpacing) + 1;
+            int width = Mathf.RoundToInt(step.magnitude / b.Spacing) + 1;
             orders.Add((b, start + step * (i + 0.5f), facing, width));
         }
         return orders;
@@ -293,7 +423,7 @@ public class CommandInput : MonoBehaviour
             for (int i = 0; i < count; i++)
             {
                 if (!alive.Get(i)) continue;
-                Vector3 p = center + rot * Formation.SlotLocalOffset(b.Type.Value, i, lineWidth, count, def.slotSpacing);
+                Vector3 p = center + rot * Formation.SlotLocalOffset(b.Type.Value, i, lineWidth, count, b.Spacing);
                 ghostMatrices.Add(Matrix4x4.TRS(p + Vector3.up * 0.2f, Quaternion.identity, Vector3.one * 0.45f));
             }
             var rp = new RenderParams(def.soldierMaterial)
@@ -335,6 +465,12 @@ public class CommandInput : MonoBehaviour
     // Kutu seçimi çerçevesi
     void OnGUI()
     {
+        if (prepared.Count > 0)
+        {
+            var style = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            style.normal.textColor = new Color(1f, 0.85f, 0.2f);
+            GUI.Label(new Rect(0f, 50f, Screen.width, 30f), $"Hazır emir: {prepared.Count} bölük — Space ile başlat", style);
+        }
         var mouse = Mouse.current;
         if (!leftDown || mouse == null) return;
         Vector2 a = leftDownScreen, b = mouse.position.ReadValue();

@@ -137,8 +137,10 @@ public class BattalionView : MonoBehaviour
             {
                 float moved = velocities[i].magnitude;
                 Vector3 step = positions[i] - before; step.y = 0f;
-                // Yürürken gittiği yöne, dururken bölüğün/rakibin yönüne bakar.
-                if (!engaged && moved > 0.3f && step.sqrMagnitude > 1e-6f) look = Quaternion.LookRotation(step);
+                // Yürürken gittiği yöne, dururken bölüğün/rakibin yönüne bakar. Bölük yönünü koruyarak yana/geri
+                // yürüyorsa (adım cepheden 60°'den fazla sapıyor) cepheye bakmaya devam eder.
+                if (!engaged && moved > 0.3f && step.sqrMagnitude > 1e-6f && Vector3.Angle(step, transform.forward) < 60f)
+                    look = Quaternion.LookRotation(step);
                 looks[i] = Quaternion.Slerp(looks[i], look, Mathf.Min(1f, dt * 8f));
                 float since = t - lastFire;
                 anim[drawn] = engaged ? vat.Sample(clipAttack, t + phase[i])
@@ -639,7 +641,7 @@ public class BattalionView : MonoBehaviour
         bool routing = battalion.IsRouting;
         if (routing && Mathf.Repeat(Time.time, 0.6f) < 0.3f) return;
         GUI.color = Selected ? Color.white : TeamColor;
-        string formation = Formation.DisplayName(battalion.Type.Value) + (battalion.IsTransitioning ? " (diziliyor…)" : "");
+        string formation = Formation.DisplayName(battalion.Type.Value) + (battalion.Loose.Value ? " · açık düzen" : "") + (battalion.IsTransitioning ? " (diziliyor…)" : "");
         string state = Morale.DisplayName(battalion.Status.Value) + " · "
                        + (battalion.InCombat.Value ? "⚔ " : "") + (battalion.Running.Value ? "koşu " : "")
                        + $"yorgunluk %{100 - battalion.StaminaPercent.Value}";
