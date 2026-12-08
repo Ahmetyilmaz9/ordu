@@ -13,6 +13,68 @@ topçuda işe yaradı.
 
 ---
 
+## Durum (8 Aralık 2026 kontrolü): önce bunu oku
+
+Ahmet'in Meshy'den çıkardığı 13 piyade modeli geldi (`Desktop\görevler`, Mixamo "All animation" zip'leri). Unity'de
+ölçüldü. Hepsinde Mixamo iskeleti var ve leaf bone yok. Ayaklar zeminde, boy ~1,8 m, silah gömülü değil, renk
+dokusu 2048. **Blender işi henüz yapılmadı:** takım maskesi, eksik klipler, adlandırma ve NOTLAR.md eksik.
+
+| Millet | Model (zip adı) | Üçgen | Not |
+|---|---|---|---|
+| Osmanlı | ottoman_azap_infantry | 3.000 | Idle, Dead ve kılıç saldırısı klipleri de içinde. **Kaftan kırmızı, maskede beyaz boya** |
+| Habsburg | Landsknecht | 3.000 | **Bere kırmızı-beyaz, maskede beyaz boya** |
+| Habsburg | doppelsoldner | 3.000 | |
+| Habsburg | habsburg_crossbowman | 3.000 | |
+| Habsburg | spanish_arquebusier | 3.000 | |
+| Fransa | french_aventurier_soldier | 3.000 | |
+| Fransa | swiss_pikeman | 3.207 | |
+| Fransa | french_crossbowman | 3.137 | |
+| Fransa | gascon_soldier | **8.192** | bütçenin üstünde, şimdilik kalsın (aşağıya bak) |
+| İngiltere | billman_soldier | 3.000 | |
+| İngiltere | english_pikeman_3k / English_Pikeman | 3.000 | iki sürüm var, birini seçin |
+| İngiltere | Tudor_Archer | **5.874** | bütçenin üstünde, şimdilik kalsın (aşağıya bak) |
+
+**Henüz yok:** Akıncı, Habsburg ağır süvarisi ve komutanı, Gendarme, Argoulet, Demi-lancer ve Border reiver
+(**bütün süvariler**).
+
+**Karar:** Bütçeyi aşan modeller (Gaskon, Tudor okçu) şimdilik olduğu gibi kullanılır. Oyun içinde performans
+ölçülür, gerekirse sonra sadeleştirilir.
+
+**Bilinen sorun:** Billman, iki kargılı, aventurier ve iki arbaletçi aynı gri miğferi taşıyor. Uzaktan bunları
+ancak silah ayırt ettirecek, o yüzden silahlar belirgin olsun.
+
+### Piyadelere klip ekleme (Blender)
+
+- **Kemik adlarına dokunma.** Hepsi `mixamorig:Hips` … `mixamorig:RightToeBase` adlarını kullanıyor. Bir ad
+  değişirse klipler o modelde çalışmaz. Bazı modellerde (Azap, Landsknecht, Billman) Spine2 kemiğine ağırlık
+  verilmemiş; bu sorun değil.
+- **Klipleri tek bir referans model üzerinde yap** (öneri: Landsknecht) ve **her set için ayrı bir FBX** ver
+  (`Klipler_<Set>.fbx`). Hepsi aynı iskeleti kullandığı için oyun klipleri diğer modellere kendisi aktarır. 12
+  modelin her birine ayrı ayrı animasyon gömmeye gerek yok.
+- **Klipler yerinde olsun** (kalça ileri kaymasın).
+- **Her birimde şunlar olmalı:** Idle, Walking, Running, Dying ve birimin saldırı klibi. Şu an Azap dışındaki
+  modellerde yalnızca Walking ve Running var. Azap'taki Idle ve Dead olduğu gibi kullanılabilir.
+- **Modeli teslim ederken** animasyonsuz da olabilir (yalnızca mesh, iskelet ve A-pose). Klipler ayrı FBX'ten
+  gelir. Şu an her FBX'e animasyon gömülü olduğu için dosyalar 30–36 MB.
+
+### Süvariler (iskelet ve animasyon Blender'da)
+
+- At ve binici **Sipahi modelindeki gibi tek bir birleşik model** olsun: aynı iskelet düzeni, aynı ölçek. Mevcut
+  süvari klipleri ve VAT hattı o zaman doğrudan çalışır. Sipahi FBX'ini referans olarak aç.
+- Bütçe: at ve binici birlikte **~5.000 üçgen** (Sipahi 2.500).
+- Klipler: Idle, Walking, Running (dörtnala), saldırı, Dying. Gendarme, ağır süvari ve demi-lancer için
+  **mızrak şarjı** klibi gerekiyor (Görev 0).
+- Kumaş ve at örtüsü takım maskesinde beyaz olsun.
+
+### Her teslimde
+
+- Takım maskesini elle boya (`<Ad>_TeamMask.png`). Kumaş beyaz; ten, metal, deri ve ahşap siyah.
+- Dosyaları `<Millet>_<Birim>` diye adlandır (örnek: `Habsburg_Landsknecht`). Teslim düzeni aşağıdaki "Teslim"
+  bölümünde.
+- Kısa bir NOTLAR.md ekle: üçgen sayısı, boy, içerdiği klipler, sorunlar.
+
+---
+
 ## Temel ilke: milleti siluet gösterir, renk değil
 
 Oyunda kumaş renkleri **takım rengine** (kırmızı ya da mavi) boyanıyor. Aynı millet kendisine karşı da

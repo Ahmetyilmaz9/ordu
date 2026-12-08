@@ -526,6 +526,13 @@ VAT pipeline, minyon modelleri, duman, LOD.
 > bütün bölükler tek paylaşılan `ParticleSystem`'e `Emit` eder (`BattalionView.DeathDust`), asker başına obje
 > yok, FPS etkisi ölçülemeyecek kadar az. Bilerek hafif. **Arazi kararı (kullanıcı, 2026-12-01):** zemin şimdilik
 > düz gri; savaş mekaniği bitince savaş alanı gerçekçi yapılacak — toz rengi/yoğunluğu o zaman ayarlanır.
+> **Çevre assetleri geldi (2026-12-06, projede, sahnede henüz kullanılmıyor).** `Art/Environment/`: Terrain (8 zemin
+> dokusu, 2048, Albedo/Normal/Mask), Grass (8 ot, tek atlas), Trees (meşe, kavak, söğüt, karaçam × 3, kuru ağaç × 2,
+> kütük × 2; LODGroup'lu), Bushes, Rocks, Camp (çadır, otağ, sancak…), Wagon (tabur arabası + devrik), Debris, Decals,
+> Village (ev, kilise, mescit, köprü, çit/duvar…), Sky (3 HDRI 4K .exr + duman/toz flipbook). Hepsi yardımcının Blender
+> betikleriyle sıfırdan, lisans sorunu yok. Notlar: `Docs/Teslim/Cevre_NOTLAR.md`. Unity import'u hatasız; boylar
+> notlarla uyumlu. Bilinen: ağaçların LOD2 kartı ağaçtan ~2 kat yüksek (üstü saydam, görünüş doğru, ama sınır kutusu
+> büyük → LOD geçişi/kırpma hesabı şaşar; yardımcıya düzelttirilebilir). URP Terrain mask düzeni farklı (notta yazıyor).
 > **Tüfekli görünmüyordu — düzeltildi (2026-12-02).** Blender'dan gelen `Musketeer.fbx` cm ölçekliydi: asker
 > 1,7 cm boyunda pişmişti (ilk "hepsi görünüyor" testinde gözden kaçtı). `VatBaker` artık dinlenme pozunun
 > boyunu ölçer; 0,3–5 m dışındaysa uyarıyla 1,75 m'ye ölçekler. Yeni modelde bu uyarı çıkarsa dışa aktarma
@@ -776,6 +783,14 @@ eksik rolü slot limiti / değerlerle telafi etmek gerekebilir; bot testi karar 
   `(fraksiyonIndeksi, birimIndeksi)` taşır. `ArmyRules.IsValid` fraksiyonun limitleriyle doğrular.
 - Bölük kodu değişmez: davranış zaten tanımdan okunuyor. İmza birimler de mevcut alanlarla ifade edilmeli;
   yeni alan gerekirse (örn. "kargı hattını kırar") genel bir alan olarak eklenir, `if (fraksiyon == …)` yazılmaz.
+
+**Millet teslimi geldi (2026-12-06, projede, henüz bağlanmadı).** Silahlar `Art/Models/Weapons/` (Mizrak_Kisa,
+Zweihander, Arbalet, Katzbalger, Kargi_Uzun, Suvari_Mizragi, Teber, Uzun_Yay: dikey, origin tutma noktası), klip setleri
+`Art/Animations/Klipler_*.fbx` (IkiElliKilic, Arbalet, Teber, UzunYay: referans Mixamo iskelet `Ref_Rig`; MizrakSarji:
+mevcut `Cavalry_Rig`), amblemler `Art/Flags/<Millet>.png`. Asker modelleri yok (Meshy, Ahmet). El bağlama dönüşleri ve
+klip ayrıntısı: `Docs/Teslim/Milletler_NOTLAR.md`. Bilinen: (1) Mixamo klipleri yardımcıya göre 30 fps ama Unity 24 fps
+okuyor (arbalet doldurma 4,9 yerine 6,1 sn) — bağlarken hız ×1,25 ya da yeniden dışa aktarma; (2) uzun yay **sol elde**
+(`_SagEl` yedek klipleri var); (3) bayrak amblemindeki fildişi 0,90 — boyama eşiği ≥ 0,95 olmalı.
 
 **Model boru hattı:** Tüm modeller Mixamo iskeletli, kemik adları aynı → **animasyon klipleri fraksiyonlar
 arasında paylaşılır**; yeni fraksiyon için sadece mesh + silah gerekir. `VatBaker`'a birim başına
