@@ -48,6 +48,15 @@ public static class VatBaker
         handPalm = new Vector3(0.9916f, 0f, 0.1297f),
     };
 
+    // Sol el bağlaması (yalnız uzun yay): aynı notlardaki sol el tablosu, x işareti dönmüş.
+    static Weapon HandWL(string name, float length) => new Weapon
+    {
+        fbx = $"{ModelsDir}Weapons/{name}/{name}.fbx", bone = "mixamorig:LeftHand", length = length, grip = -1f, hand = true,
+        handPos = new Vector3(-0.0290f, 0.0650f, 0.0076f),
+        handTip = new Vector3(0.2523f, 0f, 0.9677f),
+        handPalm = new Vector3(0.9677f, 0f, -0.2523f),
+    };
+
     // İki elle tutulan silah: uzun eksen sağ elden sol ele (verilen pozda), origin sağ elde.
     static Weapon TwoHandW(string name, float length, float grip, string clip, float t, Vector3 face) =>
         Ref(new Weapon { fbx = name.EndsWith(".prefab") ? ModelsDir + name : $"{ModelsDir}Weapons/{name}/{name}.fbx", bone = "mixamorig:RightHand", length = length, grip = grip, face = face, toward = "mixamorig:LeftHand" }, clip, t);
@@ -64,7 +73,7 @@ public static class VatBaker
     // Teslim edilen tek dokulu modeller: her materyale aynı doku (yanında _TeamMask.png).
     static Dictionary<string, string> Tex(string pathNoExt) => new() { { "*", ModelsDir + pathNoExt + ".png" } };
 
-    static IEnumerable<Unit> All => Units.Concat(HabsburgUnits).Concat(FransaUnits);
+    static IEnumerable<Unit> All => Units.Concat(HabsburgUnits).Concat(FransaUnits).Concat(IngiltereUnits);
 
     static readonly Unit[] Units =
     {
@@ -202,6 +211,44 @@ public static class VatBaker
         },
     };
 
+    const string TeberClip = "Animations/Klipler_Teber.fbx>", UzunYay = "Animations/Klipler_UzunYay.fbx>";
+
+    // İngiltere (v2). Billman teber klipleriyle, okçu uzun yay klipleriyle (yay sol elde, HandWL). Kargılının kendi
+    // modeli var; arkebüzcü billman gövdesini kullanır. Demi-lancer modeli yok (Shared: sipahi).
+    static readonly Unit[] IngiltereUnits =
+    {
+        new Unit
+        {
+            asset = "Ingiltere_Billman", model = "Ingiltere_Billman/Ingiltere_Billman.fbx",
+            clips = new[] { ("Idle", TeberClip + "Halberd_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", TeberClip + "Halberd_Attack"), ("Die", Temel + "Die") },
+            weapons = new[] { HandW("Teber", 2.27f) },
+            textures = Tex("Ingiltere_Billman/Ingiltere_Billman"),
+        },
+        new Unit
+        {
+            asset = "Ingiltere_Kargili", model = "Ingiltere_Kargili/Ingiltere_Kargili.fbx",
+            clips = new[] { ("Idle", UltraClip + "Combat_Stance"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"), ("Die", Temel + "Die") },
+            weapons = new[] { Ref(W("Kargi_Uzun", "mixamorig:RightHand", 5.0f, 0.32f, Vector3.up, Vector3.right), UltraClip + "Combat_Stance", 0.5f) },
+            textures = Tex("Ingiltere_Kargili/Ingiltere_Kargili"),
+        },
+        new Unit
+        {
+            asset = "Ingiltere_UzunYayOkcusu", model = "Ingiltere_UzunYayOkcusu/Ingiltere_UzunYayOkcusu.fbx",
+            clips = new[] { ("Idle", UzunYay + "Longbow_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"),
+                            ("Fire", UzunYay + "Longbow_Draw_Fire"), ("Die", Temel + "Die") },
+            weapons = new[] { HandWL("Uzun_Yay", 1.93f) },
+            textures = Tex("Ingiltere_UzunYayOkcusu/Ingiltere_UzunYayOkcusu"),
+        },
+        new Unit
+        {
+            asset = "Ingiltere_Arkebuzcu", model = "Ingiltere_Billman/Ingiltere_Billman.fbx",
+            clips = new[] { ("Idle", MusketClip + "Idle"), ("Walk", MusketClip + "Walk"), ("Run", MusketClip + "Run"), ("Attack", MusketClip + "Attack"),
+                            ("Fire", MusketClip + "Fire"), ("Die", Temel + "Die") },
+            weapons = new[] { TwoHandW(ArkebuzPrefab, 1.3f, -1f, MusketClip + "Fire", 0.3f, Vector3.up) },
+            textures = Tex("Ingiltere_Billman/Ingiltere_Billman"),
+        },
+    };
+
     // Top modeli: bataryanın istemci görseli (UnitDefinition.gunPrefab).
     static readonly (string unit, string model)[] Guns = { ("Topcu", "Top/Top.fbx") };
 
@@ -242,7 +289,7 @@ public static class VatBaker
     }
 
     // Kendi modeli olmayan birimler başka birimin VAT'ını kullanır (komutan = sipahi modeli, büyük bayrakla ayrışır).
-    static readonly (string unit, string vatOf)[] Shared = { ("Komutan", "Sipahi"), ("Habsburg_AgirSuvari", "Sipahi"), ("Fransa_Gendarme", "Sipahi") }; // shortcut: ağır süvari ve gendarme modeli yok
+    static readonly (string unit, string vatOf)[] Shared = { ("Komutan", "Sipahi"), ("Habsburg_AgirSuvari", "Sipahi"), ("Fransa_Gendarme", "Sipahi"), ("Ingiltere_DemiLancer", "Sipahi") }; // shortcut: ağır süvari, gendarme ve demi-lancer modeli yok
 
     public static void LinkShared()
     {

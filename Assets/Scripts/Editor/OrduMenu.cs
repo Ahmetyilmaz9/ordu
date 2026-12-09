@@ -508,6 +508,56 @@ public static class OrduMenu
             d.soldierScale = 1.15f; d.sightRange = 70f;
         }),
 
+        // ---- İngiltere (v2, ilk değerler). Kimlik: ok yağmuru, süvari zayıf, kargı az. ----
+        ("Ingiltere_Billman", d =>
+        {
+            d.unitId = "billman"; d.displayName = "Billman"; d.factionId = "ingiltere";
+            d.walkSpeed = 1.5f; d.runSpeed = 4f; d.acceleration = 1.5f;
+            d.meleeAttack = 29f; d.meleeDefense = 30f; d.weaponDamage = 25f; d.armorPiercing = 12f; d.armor = 20f; // teber zırh deler
+            d.bonusVsMounted = 12f;                                          // kanca atlıyı indirir
+            d.discipline = 1.0f; d.chargeImpact = 0.05f;
+        }),
+        ("Ingiltere_Kargili", d =>
+        {
+            d.unitId = "ingiliz_kargili"; d.displayName = "Kargılı"; d.factionId = "ingiltere";
+            d.maxSlots = 1; d.soldierCount = 160; d.defaultWidth = 30;      // zayıf, az (kargıyı geç aldılar)
+            d.walkSpeed = 1.3f; d.runSpeed = 3.4f; d.acceleration = 1.2f;
+            d.meleeAttack = 23f; d.meleeDefense = 36f; d.weaponDamage = 26f; d.armorPiercing = 7f; d.armor = 30f;
+            d.bonusVsMounted = 22f; d.chargeImpact = 0.02f;
+            d.antiChargeFront = 0.6f;
+            d.discipline = 0.9f;
+        }),
+        ("Ingiltere_UzunYayOkcusu", d =>
+        {
+            d.unitId = "uzun_yay"; d.displayName = "Uzun Yay Okçusu"; d.factionId = "ingiltere";
+            d.soldierCount = 120; d.defaultWidth = 24;
+            d.walkSpeed = 1.6f; d.runSpeed = 4.2f; d.acceleration = 1.6f;
+            d.meleeAttack = 20f; d.meleeDefense = 14f; d.weaponDamage = 18f; d.armorPiercing = 2f; d.armor = 12f; // okçudan sağlam
+            d.discipline = 0.9f; d.chargeImpact = 0.03f;
+            d.range = 85f; d.reloadTime = 3.2f; d.shootingRanks = 0; d.missileSpeed = 45f;   // menzil okçudan +%20
+            d.missileAccuracy = 0.12f; d.missileDamage = 23f; d.missileArmorPiercing = 10f;  // zırh delme orta
+        }),
+        ("Ingiltere_Arkebuzcu", d =>
+        {
+            d.unitId = "ingiliz_arkebuzcu"; d.displayName = "Arkebüzcü"; d.factionId = "ingiltere";
+            d.maxSlots = 1; d.soldierCount = 100; d.defaultWidth = 25;      // ateşli silah az
+            d.walkSpeed = 1.4f; d.runSpeed = 3.8f; d.acceleration = 1.4f;
+            d.meleeAttack = 20f; d.meleeDefense = 15f; d.weaponDamage = 20f; d.armorPiercing = 5f; d.armor = 20f;
+            d.discipline = 1.0f; d.chargeImpact = 0.03f;
+            d.range = 50f; d.reloadTime = 18f; d.shootingRanks = 2;
+            d.missileAccuracy = 0.26f; d.missileDamage = 34f; d.missileArmorPiercing = 50f;
+            d.firearmMoraleMultiplier = 2f; d.missileSpeed = 350f;
+        }),
+        ("Ingiltere_DemiLancer", d =>
+        {
+            d.unitId = "demi_lancer"; d.displayName = "Demi-lancer"; d.factionId = "ingiltere";
+            d.soldierCount = 50; d.defaultWidth = 10; d.slotSpacing = 2f;
+            d.walkSpeed = 3f; d.runSpeed = 8f; d.acceleration = 2.8f; d.staminaDrainPerSec = 1f / 30f;
+            d.meleeAttack = 40f; d.meleeDefense = 28f; d.weaponDamage = 30f; d.armorPiercing = 9f; d.armor = 38f; // orta, zayıf
+            d.mounted = true; d.discipline = 1.0f;
+            d.chargeImpact = 0.13f;
+            d.soldierScale = 1.1f; d.sightRange = 80f;
+        }),
     };
 
     // Milletler: birim listeleri (asset adları). Ortak birimler birden çok millette olabilir.
@@ -521,6 +571,9 @@ public static class OrduMenu
         // shortcut: gendarme sipahi modelini kullanır; argoulet (hafif süvari) modeli gelince eklenecek.
         ("fransa", "Fransa", new[] { "Fransa_Aventurier", "Fransa_Arbaletci", "Fransa_GaskonArkebuzcu", "Fransa_Gendarme",
             "Fransa_IsvicreliKargili", "Komutan", "Topcu" }),
+        // shortcut: demi-lancer sipahi modelini, arkebüzcü billman gövdesini kullanır; border reiver modeli gelince.
+        ("ingiltere", "İngiltere", new[] { "Ingiltere_Billman", "Ingiltere_UzunYayOkcusu", "Ingiltere_Arkebuzcu", "Ingiltere_DemiLancer",
+            "Ingiltere_Kargili", "Komutan", "Topcu" }),
     };
     const string FactionsFolder = "Assets/Data/Factions/";
 
@@ -636,6 +689,11 @@ public static class OrduMenu
             { "Fransa_Arbaletci",            (PrimitiveType.Capsule, new Vector3(0.5f, 1.0f, 0.5f)) },
             { "Fransa_GaskonArkebuzcu",      (PrimitiveType.Cylinder, new Vector3(0.6f, 0.9f, 0.6f)) },
             { "Fransa_Gendarme",             (PrimitiveType.Cube, new Vector3(0.9f, 1.5f, 2.0f)) },
+            { "Ingiltere_Billman",           (PrimitiveType.Capsule, new Vector3(0.6f, 1.05f, 0.6f)) },
+            { "Ingiltere_Kargili",           (PrimitiveType.Cube, new Vector3(0.5f, 1.9f, 0.5f)) },
+            { "Ingiltere_UzunYayOkcusu",     (PrimitiveType.Capsule, new Vector3(0.4f, 1.05f, 0.4f)) },
+            { "Ingiltere_Arkebuzcu",         (PrimitiveType.Cylinder, new Vector3(0.6f, 0.9f, 0.6f)) },
+            { "Ingiltere_DemiLancer",        (PrimitiveType.Cube, new Vector3(0.8f, 1.4f, 1.8f)) },
         };
 
     static UnitDefinition Unit(string name, Material material, System.Action<UnitDefinition> configure)

@@ -850,7 +850,14 @@ genişliği 16.384'ü aşan model (Gaskon 20.019 vertex) her kareyi `FoldWidth` 
 `_VatFold`/`_VatRows` ile okur (0 = eski düzen). Oyunda doğru çizildiği görüldü. Denge (40'ar maç): Fransa–Osmanlı 17–23,
 Fransa–Habsburg 21–19. **VAT dosyaları git'te değil** (`.gitignore`: `Assets/Art/VAT/*.asset`; Gaskon 172 MB, GitHub
 sınırı 100 MB). `.meta`'lar repoda (GUID'ler korunur). Klonlayınca ya da eski bir commit'e dönünce önce **Ordu → Modeller →
-VAT Pişir** (`VatBaker.BakeAll`), yoksa birimler modelsiz görünür. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
+VAT Pişir** (`VatBaker.BakeAll`), yoksa birimler modelsiz görünür.
+**İngiltere: eklendi, dengelenmedi (2026-12-09).** Billman (`Teber`, `Klipler_Teber`; zırh delme 12, atlıya +12),
+kargılı (kendi modeli, en fazla 1, şarj karşılama 0,6), uzun yay okçusu (`Uzun_Yay` **sol elde**: `HandWL`, yardımcının
+sol el tablosu; `Klipler_UzunYay` ana klipleri; menzil 85), arkebüzcü (billman gövdesi + geçici arkebüz, en fazla 1),
+demi-lancer (sipahi modeli, orta-zayıf), komutan, topçu. Border reiver yok (model yok). Testler 84/84, bot maçında
+hatasız (~420 FPS). **Denge sorunlu** (40'ar maç): İngiltere–Habsburg 36–4, İngiltere–Osmanlı 11–29, İngiltere–Fransa
+0–40 (İngiliz komutanı Fransa'ya karşı neredeyse savaşmadan düşüyor). Rakibe göre bu kadar uç sonuç diziliş etkileşimine
+benziyor (Habsburg'daki gibi); sıradaki iş. Varsayılan ordu: 2 billman, 2 uzun yay, arkebüzcü, 2 demi-lancer, kargılı. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
 ordularda (2 piyade, 2 yay, 2 tüfek, süvari, kargı) Habsburg 20–0: kompozisyon değerlerden baskın. Sipahi ordunun en
 verimlisi (asker başına 1,6 öldürme). Habsburg değerleri Osmanlı karşılıklarına yaklaştırıldı (disiplin eşit).
 
