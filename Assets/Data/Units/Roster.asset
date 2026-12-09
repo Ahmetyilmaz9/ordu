@@ -26,9 +26,15 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d9cc371e84bd4e347817b48b822cbaf0, type: 2}
   - {fileID: 11400000, guid: e8e5d75ee2d4dd948b1238368bf21170, type: 2}
   - {fileID: 11400000, guid: bda892995cf251342b8af046b88ea43f, type: 2}
+  - {fileID: 11400000, guid: 281ef843a3cd5fa4084081bd8c3c7b72, type: 2}
+  - {fileID: 11400000, guid: 8778538bbda8b2a4fb24f4b3a8e2fe58, type: 2}
+  - {fileID: 11400000, guid: a5cdd268550863941a165dabc2d7d793, type: 2}
+  - {fileID: 11400000, guid: 778206f0537893d4e8a94eb8f74be9d2, type: 2}
+  - {fileID: 11400000, guid: 07be308f6ca1e07449149bf1f1d29155, type: 2}
   factions:
   - {fileID: 11400000, guid: 02bee30b9619d1c469f56e26fbb555c8, type: 2}
   - {fileID: 11400000, guid: 458fa8a402cce31478c4a3f2965a123a, type: 2}
+  - {fileID: 11400000, guid: 1afd228083c6cf848bc4675bc6e6c3e6, type: 2}
   smokeMaterial: {fileID: 2100000, guid: 4c2758be00f134449a8b2f65895248e8, type: 2}
   flagMaterial: {fileID: 2100000, guid: d562c5480c158514185e7e386524b8b1, type: 2}
   poleMaterial: {fileID: 2100000, guid: 3674a2a2e76bdfc43964062deda908e3, type: 2}

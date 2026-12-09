@@ -456,6 +456,58 @@ public static class OrduMenu
             d.meleeAttack = 45f; d.meleeDefense = 30f; d.weaponDamage = 36f; d.armorPiercing = 16f; d.armor = 40f;
             d.hitPoints = 110f; d.discipline = 1.3f; d.chargeImpact = 0.06f;
         }),
+
+        // ---- Fransa (v2, ilk değerler). Kimlik: şarj gücü, ateş zayıf. ----
+        ("Fransa_Aventurier", d =>
+        {
+            d.unitId = "aventurier"; d.displayName = "Aventurier"; d.factionId = "fransa";
+            d.soldierCount = 120; d.defaultWidth = 24;                   // zayıf ama kalabalık
+            d.walkSpeed = 1.5f; d.runSpeed = 4.1f; d.acceleration = 1.5f;
+            d.meleeAttack = 27f; d.meleeDefense = 25f; d.weaponDamage = 23f; d.armorPiercing = 4f; d.armor = 15f;
+            d.discipline = 0.8f; d.chargeImpact = 0.05f;
+        }),
+        ("Fransa_IsvicreliKargili", d =>
+        {
+            d.unitId = "isvicreli_kargili"; d.displayName = "İsviçreli Kargılı"; d.factionId = "fransa";
+            d.soldierCount = 180; d.defaultWidth = 30;
+            d.walkSpeed = 1.4f; d.runSpeed = 3.7f; d.acceleration = 1.3f;   // saldırgan: kargılıların en hızlısı
+            d.meleeAttack = 29f; d.meleeDefense = 36f; d.weaponDamage = 28f; d.armorPiercing = 8f; d.armor = 30f;
+            d.bonusVsMounted = 25f; d.chargeImpact = 0.04f;
+            d.antiChargeFront = 0.7f;
+            d.discipline = 1.4f;                                             // oyundaki en yüksek moral (komutan hariç)
+        }),
+        ("Fransa_Arbaletci", d =>
+        {
+            d.unitId = "fransiz_arbaletci"; d.displayName = "Arbaletçi"; d.factionId = "fransa";
+            d.soldierCount = 100; d.defaultWidth = 24;
+            d.walkSpeed = 1.4f; d.runSpeed = 3.9f; d.acceleration = 1.4f;
+            d.meleeAttack = 18f; d.meleeDefense = 15f; d.weaponDamage = 18f; d.armorPiercing = 2f; d.armor = 20f;
+            d.discipline = 0.9f; d.chargeImpact = 0.03f;
+            d.range = 65f; d.reloadTime = 6f; d.shootingRanks = 0; d.missileSpeed = 55f;
+            d.missileAccuracy = 0.15f; d.missileDamage = 24f; d.missileArmorPiercing = 20f;
+        }),
+        ("Fransa_GaskonArkebuzcu", d =>
+        {
+            d.unitId = "gaskon_arkebuzcu"; d.displayName = "Gaskon Arkebüzcü"; d.factionId = "fransa";
+            d.maxSlots = 2; d.soldierCount = 100; d.defaultWidth = 25;      // zayıf, az
+            d.walkSpeed = 1.5f; d.runSpeed = 4f; d.acceleration = 1.5f;
+            d.meleeAttack = 20f; d.meleeDefense = 15f; d.weaponDamage = 20f; d.armorPiercing = 5f; d.armor = 18f;
+            d.discipline = 1.0f; d.chargeImpact = 0.03f;
+            d.range = 50f; d.reloadTime = 18f; d.shootingRanks = 2;
+            d.missileAccuracy = 0.26f; d.missileDamage = 34f; d.missileArmorPiercing = 50f;
+            d.firearmMoraleMultiplier = 2f; d.missileSpeed = 350f;
+        }),
+        ("Fransa_Gendarme", d =>
+        {
+            d.unitId = "gendarme"; d.displayName = "Gendarme"; d.factionId = "fransa";
+            d.maxSlots = 2; d.soldierCount = 40; d.defaultWidth = 10; d.slotSpacing = 2f;
+            d.walkSpeed = 2.8f; d.runSpeed = 7.8f; d.acceleration = 2.6f; d.staminaDrainPerSec = 1f / 26f;
+            d.meleeAttack = 50f; d.meleeDefense = 36f; d.weaponDamage = 36f; d.armorPiercing = 14f; d.armor = 60f;
+            d.mounted = true; d.discipline = 1.3f;
+            d.chargeImpact = 0.22f;                                          // oyundaki en sert şarj
+            d.soldierScale = 1.15f; d.sightRange = 70f;
+        }),
+
     };
 
     // Milletler: birim listeleri (asset adları). Ortak birimler birden çok millette olabilir.
@@ -466,6 +518,9 @@ public static class OrduMenu
         // Sıra = varsayılan ordunun dolma sırası (ArmyRules.Default sırayla birer ekler): rol sırası Osmanlı'yla aynı.
         ("habsburg", "Habsburg", new[] { "Habsburg_Landsknecht", "Habsburg_Arbaletci", "Habsburg_IspanyolArkebuzcu",
             "Habsburg_AgirSuvari", "Habsburg_LandsknechtKargili", "Habsburg_Doppelsoldner", "Komutan", "Topcu" }),
+        // shortcut: gendarme sipahi modelini kullanır; argoulet (hafif süvari) modeli gelince eklenecek.
+        ("fransa", "Fransa", new[] { "Fransa_Aventurier", "Fransa_Arbaletci", "Fransa_GaskonArkebuzcu", "Fransa_Gendarme",
+            "Fransa_IsvicreliKargili", "Komutan", "Topcu" }),
     };
     const string FactionsFolder = "Assets/Data/Factions/";
 
@@ -576,6 +631,11 @@ public static class OrduMenu
             { "Habsburg_IspanyolArkebuzcu",  (PrimitiveType.Cylinder, new Vector3(0.65f, 0.9f, 0.65f)) },
             { "Habsburg_AgirSuvari",         (PrimitiveType.Cube, new Vector3(0.8f, 1.4f, 1.9f)) },
             { "Habsburg_Doppelsoldner",      (PrimitiveType.Capsule, new Vector3(0.8f, 1.1f, 0.8f)) },
+            { "Fransa_Aventurier",           (PrimitiveType.Capsule, new Vector3(0.55f, 0.95f, 0.55f)) },
+            { "Fransa_IsvicreliKargili",     (PrimitiveType.Cube, new Vector3(0.5f, 1.9f, 0.5f)) },
+            { "Fransa_Arbaletci",            (PrimitiveType.Capsule, new Vector3(0.5f, 1.0f, 0.5f)) },
+            { "Fransa_GaskonArkebuzcu",      (PrimitiveType.Cylinder, new Vector3(0.6f, 0.9f, 0.6f)) },
+            { "Fransa_Gendarme",             (PrimitiveType.Cube, new Vector3(0.9f, 1.5f, 2.0f)) },
         };
 
     static UnitDefinition Unit(string name, Material material, System.Action<UnitDefinition> configure)

@@ -13,6 +13,8 @@ Shader "Ordu/VAT"
         _TeamColor ("Takım rengi", Color) = (1, 1, 1, 1)
         _TeamMask ("Takım maskesi (beyaz = takım rengi)", 2D) = "black" {}
         _TeamTint ("Takım rengi gücü", Range(0, 1)) = 1
+        _VatFold ("VAT katlama genişliği (0 = katlanmamış)", Float) = 0
+        _VatRows ("VAT kare başına satır", Float) = 1
     }
 
     SubShader
@@ -32,6 +34,8 @@ Shader "Ordu/VAT"
             half4 _BaseColor;
             half4 _TeamColor;
             half _TeamTint;
+            float _VatFold;
+            float _VatRows;
         CBUFFER_END
 
         UNITY_INSTANCING_BUFFER_START(Props)
@@ -41,10 +45,14 @@ Shader "Ordu/VAT"
         void VatSample(uint vid, out float3 pos, out float3 nrm)
         {
             float4 a = UNITY_ACCESS_INSTANCED_PROP(Props, _Anim);
-            float3 p0 = LOAD_TEXTURE2D_LOD(_PosTex, uint2(vid, (uint)a.x), 0).xyz;
-            float3 p1 = LOAD_TEXTURE2D_LOD(_PosTex, uint2(vid, (uint)a.y), 0).xyz;
-            float3 n0 = LOAD_TEXTURE2D_LOD(_NrmTex, uint2(vid, (uint)a.x), 0).xyz;
-            float3 n1 = LOAD_TEXTURE2D_LOD(_NrmTex, uint2(vid, (uint)a.y), 0).xyz;
+            // Doku genişliği sınırını (16.384) aşan modeller: her kare _VatRows satıra katlanır.
+            uint col = vid, sub = 0, rows = 1;
+            if (_VatFold > 0) { uint w = (uint)_VatFold; col = vid % w; sub = vid / w; rows = (uint)_VatRows; }
+            uint r0 = (uint)a.x * rows + sub, r1 = (uint)a.y * rows + sub;
+            float3 p0 = LOAD_TEXTURE2D_LOD(_PosTex, uint2(col, r0), 0).xyz;
+            float3 p1 = LOAD_TEXTURE2D_LOD(_PosTex, uint2(col, r1), 0).xyz;
+            float3 n0 = LOAD_TEXTURE2D_LOD(_NrmTex, uint2(col, r0), 0).xyz;
+            float3 n1 = LOAD_TEXTURE2D_LOD(_NrmTex, uint2(col, r1), 0).xyz;
             pos = lerp(p0, p1, a.z);
             nrm = normalize(lerp(n0, n1, a.z) + 1e-5);
         }

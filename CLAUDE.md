@@ -842,7 +842,15 @@ ağır süvari koşu 8,0 + şarj 0,16 (hız × etki sipahiyle eşit; süvari dü
 varsayılan ordular Habsburg 46 – Osmanlı 34 (80 maç), rol eşli Osmanlı 12–7. Hassasiyet yüksek: tek değer turdan tura
 ±15 puan oynatıyor; daha fazla ince ayar gürültü kovalamak. **Açık:** karma millet maçlarında güneydeki taraf ~%58
 kazanıyor (260 maç), aynalarda yok (100 maç: 49–51) — iki farklı dizilişin etkileşimi; millet oranını bozmaz (taraflar
-eşit), kökü bulunmadı. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
+eşit), kökü bulunmadı.
+**Fransa: yapıldı (2026-12-09).** Aventurier (kılıç, kalkansız, 120 kişi, zayıf), İsviçreli kargılı (`Kargi_Uzun`, disiplin
+1,4 en yüksek), arbaletçi (Habsburg değerleri), Gaskon arkebüzcü (zayıf, en fazla 2), gendarme (sipahi modeli; şarj
+0,22 oyundaki en serti, zırh 60, 40 kişi, en fazla 2), komutan, topçu. Argoulet yok (model yok). **VAT katlama:** doku
+genişliği 16.384'ü aşan model (Gaskon 20.019 vertex) her kareyi `FoldWidth` (8.192) sütunluk satırlara böler; shader
+`_VatFold`/`_VatRows` ile okur (0 = eski düzen). Oyunda doğru çizildiği görüldü. Denge (40'ar maç): Fransa–Osmanlı 17–23,
+Fransa–Habsburg 21–19. **VAT dosyaları git'te değil** (`.gitignore`: `Assets/Art/VAT/*.asset`; Gaskon 172 MB, GitHub
+sınırı 100 MB). `.meta`'lar repoda (GUID'ler korunur). Klonlayınca ya da eski bir commit'e dönünce önce **Ordu → Modeller →
+VAT Pişir** (`VatBaker.BakeAll`), yoksa birimler modelsiz görünür. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
 ordularda (2 piyade, 2 yay, 2 tüfek, süvari, kargı) Habsburg 20–0: kompozisyon değerlerden baskın. Sipahi ordunun en
 verimlisi (asker başına 1,6 öldürme). Habsburg değerleri Osmanlı karşılıklarına yaklaştırıldı (disiplin eşit).
 

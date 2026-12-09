@@ -45,3 +45,7 @@ mono_crash.*
 Thumbs.db
 desktop.ini
 *.slnx
+
+# VAT pişirme çıktısı: üretilmiş ve çok büyük (Gaskon 172 MB, GitHub sınırı 100 MB). Kaynak: FBX + VatBaker.
+# .meta dosyaları repoda kalır, GUID bağlantıları korunur. Klonlayınca ya da geri dönünce: Ordu > Modeller > VAT Pişir.
+/Assets/Art/VAT/*.asset

@@ -56,6 +56,7 @@ public static class VatBaker
 
     // Klip kaynağı: "Klip" modelin kendi FBX'inden; "Yol.fbx>Klip" başka bir FBX'ten (Assets/Art/'a göre), kemik
     // adlarıyla aktarılır (Retarget). Bütün piyadeler aynı Mixamo kemik adlarını kullanır.
+    const int MaxTexWidth = 16384, FoldWidth = 8192; // GPU doku sınırı; aşan model katlanır
     const string ArtDir = "Assets/Art/";
     const string Temel = "Animations/Klipler_Temel.fbx>";
     const string UltraClip = "Models/SoldierUltra/SoldierUltra.fbx>";
@@ -63,7 +64,7 @@ public static class VatBaker
     // Teslim edilen tek dokulu modeller: her materyale aynı doku (yanında _TeamMask.png).
     static Dictionary<string, string> Tex(string pathNoExt) => new() { { "*", ModelsDir + pathNoExt + ".png" } };
 
-    static IEnumerable<Unit> All => Units.Concat(HabsburgUnits);
+    static IEnumerable<Unit> All => Units.Concat(HabsburgUnits).Concat(FransaUnits);
 
     static readonly Unit[] Units =
     {
@@ -166,6 +167,41 @@ public static class VatBaker
         },
     };
 
+    // Fransa (v2). Gaskon modeli 19.971 vertex: doku katlanır (MaxTexWidth). Gendarme modeli yok (Shared: sipahi).
+    static readonly Unit[] FransaUnits =
+    {
+        new Unit
+        {
+            asset = "Fransa_Aventurier", model = "Fransa_Aventurier/Fransa_Aventurier.fbx",
+            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", SoldierClip + "Attack"), ("Die", Temel + "Die") },
+            weapons = new[] { W("Sword", "mixamorig:RightHand", 0.9f, 0.08f, Vector3.forward, Vector3.right) }, // kalkansız: ucuz
+            textures = Tex("Fransa_Aventurier/Fransa_Aventurier"),
+        },
+        new Unit
+        {
+            asset = "Fransa_IsvicreliKargili", model = "Fransa_IsvicreliKargili/Fransa_IsvicreliKargili.fbx",
+            clips = new[] { ("Idle", UltraClip + "Combat_Stance"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"), ("Die", Temel + "Die") },
+            weapons = new[] { Ref(W("Kargi_Uzun", "mixamorig:RightHand", 5.0f, 0.32f, Vector3.up, Vector3.right), UltraClip + "Combat_Stance", 0.5f) },
+            textures = Tex("Fransa_IsvicreliKargili/Fransa_IsvicreliKargili"),
+        },
+        new Unit
+        {
+            asset = "Fransa_Arbaletci", model = "Fransa_Arbaletci/Fransa_Arbaletci.fbx",
+            clips = new[] { ("Idle", Arbalet + "Crossbow_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"),
+                            ("Fire", Arbalet + "Crossbow_Aim_Fire"), ("Reload", Arbalet + "Crossbow_Reload"), ("Die", Temel + "Die") },
+            weapons = new[] { HandW("Arbalet", 1.04f) },
+            textures = Tex("Fransa_Arbaletci/Fransa_Arbaletci"),
+        },
+        new Unit
+        {
+            asset = "Fransa_GaskonArkebuzcu", model = "Fransa_GaskonArkebuzcu/Fransa_GaskonArkebuzcu.fbx",
+            clips = new[] { ("Idle", MusketClip + "Idle"), ("Walk", MusketClip + "Walk"), ("Run", MusketClip + "Run"), ("Attack", MusketClip + "Attack"),
+                            ("Fire", MusketClip + "Fire"), ("Die", Temel + "Die") },
+            weapons = new[] { TwoHandW(ArkebuzPrefab, 1.3f, -1f, MusketClip + "Fire", 0.3f, Vector3.up) },
+            textures = Tex("Fransa_GaskonArkebuzcu/Fransa_GaskonArkebuzcu"),
+        },
+    };
+
     // Top modeli: bataryanın istemci görseli (UnitDefinition.gunPrefab).
     static readonly (string unit, string model)[] Guns = { ("Topcu", "Top/Top.fbx") };
 
@@ -206,7 +242,7 @@ public static class VatBaker
     }
 
     // Kendi modeli olmayan birimler başka birimin VAT'ını kullanır (komutan = sipahi modeli, büyük bayrakla ayrışır).
-    static readonly (string unit, string vatOf)[] Shared = { ("Komutan", "Sipahi"), ("Habsburg_AgirSuvari", "Sipahi") }; // shortcut: ağır süvari modeli yok
+    static readonly (string unit, string vatOf)[] Shared = { ("Komutan", "Sipahi"), ("Habsburg_AgirSuvari", "Sipahi"), ("Fransa_Gendarme", "Sipahi") }; // shortcut: ağır süvari ve gendarme modeli yok
 
     public static void LinkShared()
     {
@@ -302,16 +338,22 @@ public static class VatBaker
         }
 
         // Dokular: satır = kare, sütun = vertex
-        var pos = new Texture2D(vertexCount, frames.Count, TextureFormat.RGBAHalf, false, true) { name = u.asset + "_Pos", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        var nrm = new Texture2D(vertexCount, frames.Count, TextureFormat.RGBAHalf, false, true) { name = u.asset + "_Nrm", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        var pc = new Color[vertexCount * frames.Count];
+        // Doku genişliği en fazla MaxTexWidth: daha çok vertex'li modelde her kare birkaç satıra katlanır
+        // (sütun = vertex % fold, satır = kare × rows + vertex / fold; shader _VatFold/_VatRows ile okur).
+        int fold = vertexCount > MaxTexWidth ? FoldWidth : 0;
+        int rows = fold > 0 ? (vertexCount + fold - 1) / fold : 1;
+        int texW = fold > 0 ? fold : vertexCount;
+        var pos = new Texture2D(texW, frames.Count * rows, TextureFormat.RGBAHalf, false, true) { name = u.asset + "_Pos", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        var nrm = new Texture2D(texW, frames.Count * rows, TextureFormat.RGBAHalf, false, true) { name = u.asset + "_Nrm", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        var pc = new Color[texW * frames.Count * rows];
         var nc = new Color[pc.Length];
         for (int f = 0; f < frames.Count; f++)
             for (int v = 0; v < vertexCount; v++)
             {
                 var p = frames[f].p[v]; var nn = frames[f].n[v];
-                pc[f * vertexCount + v] = new Color(p.x, p.y, p.z, 1f);
-                nc[f * vertexCount + v] = new Color(nn.x, nn.y, nn.z, 0f);
+                int px = (f * rows + v / texW) * texW + v % texW; // katlanmamışta = f * vertexCount + v
+                pc[px] = new Color(p.x, p.y, p.z, 1f);
+                nc[px] = new Color(nn.x, nn.y, nn.z, 0f);
             }
         pos.SetPixels(pc); pos.Apply(false, false);
         nrm.SetPixels(nc); nrm.Apply(false, false);
@@ -362,6 +404,8 @@ public static class VatBaker
             var m = new Material(shader) { name = $"{u.asset}_{s.src.name}", enableInstancing = true };
             m.SetTexture("_PosTex", pos);
             m.SetTexture("_NrmTex", nrm);
+            m.SetFloat("_VatFold", fold);
+            m.SetFloat("_VatRows", rows);
             Texture tex = s.src.HasProperty("_BaseMap") ? s.src.GetTexture("_BaseMap") : s.src.mainTexture;
             if (u.textures != null && (u.textures.TryGetValue(s.src.name, out var tp) || (modelMats.Contains(s.src) && u.textures.TryGetValue("*", out tp))))
                 tex = AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
