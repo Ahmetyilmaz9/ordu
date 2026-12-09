@@ -21,7 +21,7 @@ MonoBehaviour:
   defaultWidth: 10
   slotSpacing: 2
   walkSpeed: 2.8
-  runSpeed: 7.5
+  runSpeed: 8
   acceleration: 2.6
   formationChangeTime: 4.5
   transitionSpeedFactor: 0.4

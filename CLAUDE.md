@@ -834,7 +834,15 @@ farkı) düelloyu %70 kayıpsız zafere çevirir → düello tablosu oransal gü
 eklendi:** `CombatSystem.meleeFortune` (±0,3) her bölüğün yakın dövüş etkinliğini `fortuneInterval` (3 sn) aralıkla
 yeniden çeker; aynalar artık yarı yarıya. Test tohumları karıştırılır (`-seed`; ardışık tohumlarla Unity'nin ilk
 sayıları benzerdi → takım 0 ilk çektiği için %70 taraf avantajı çıkmıştı). Şans sonrası varsayılan ordular 120 maçta
-Osmanlı 65 – Habsburg 55; rol eşli ordularda Habsburg 19–1. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
+Osmanlı 65 – Habsburg 55; rol eşli ordularda Habsburg 19–1.
+**Rol eşli üstünlük çözüldü:** sebep birim gücü değil diziliş — ordu genişliğe göre sıralara bölünür (190 m), Habsburg
+atıcıları daha geniş olduğu için (arkebüzcü 30, arbaletçi 25) sıra yapısı farklı çıkıyordu; tek birim takası sonucu
+çevirmedi. Habsburg atıcı cepheleri karşılıklarına eşitlendi (25/24), arkebüzcü isabeti 0,28 (daha az ateşleyen),
+ağır süvari koşu 8,0 + şarj 0,16 (hız × etki sipahiyle eşit; süvari düellosunu kazanan orduyu sürüklüyor). Son tur:
+varsayılan ordular Habsburg 46 – Osmanlı 34 (80 maç), rol eşli Osmanlı 12–7. Hassasiyet yüksek: tek değer turdan tura
+±15 puan oynatıyor; daha fazla ince ayar gürültü kovalamak. **Açık:** karma millet maçlarında güneydeki taraf ~%58
+kazanıyor (260 maç), aynalarda yok (100 maç: 49–51) — iki farklı dizilişin etkileşimi; millet oranını bozmaz (taraflar
+eşit), kökü bulunmadı. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
 ordularda (2 piyade, 2 yay, 2 tüfek, süvari, kargı) Habsburg 20–0: kompozisyon değerlerden baskın. Sipahi ordunun en
 verimlisi (asker başına 1,6 öldürme). Habsburg değerleri Osmanlı karşılıklarına yaklaştırıldı (disiplin eşit).
 

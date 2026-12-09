@@ -420,7 +420,7 @@ public static class OrduMenu
         ("Habsburg_Arbaletci", d =>
         {
             d.unitId = "arbaletci"; d.displayName = "Arbaletçi"; d.factionId = "habsburg";
-            d.soldierCount = 100; d.defaultWidth = 25;
+            d.soldierCount = 100; d.defaultWidth = 24;
             d.walkSpeed = 1.4f; d.runSpeed = 3.9f; d.acceleration = 1.4f;
             d.meleeAttack = 18f; d.meleeDefense = 15f; d.weaponDamage = 18f; d.armorPiercing = 2f; d.armor = 20f;
             d.discipline = 0.9f; d.chargeImpact = 0.03f;
@@ -430,22 +430,22 @@ public static class OrduMenu
         ("Habsburg_IspanyolArkebuzcu", d =>
         {
             d.unitId = "arkebuzcu"; d.displayName = "İspanyol Arkebüzcü"; d.factionId = "habsburg";
-            d.soldierCount = 110; d.defaultWidth = 30;               // yeniçeriden biraz kalabalık
+            d.soldierCount = 110; d.defaultWidth = 25;               // yeniçeriden biraz kalabalık; cephe aynı (ateşleyen 2 saf)
             d.walkSpeed = 1.4f; d.runSpeed = 3.8f; d.acceleration = 1.4f;
             d.meleeAttack = 20f; d.meleeDefense = 15f; d.weaponDamage = 20f; d.armorPiercing = 5f; d.armor = 22f;
             d.discipline = 1.1f; d.chargeImpact = 0.03f;
             d.range = 50f; d.reloadTime = 18f; d.shootingRanks = 2;
-            d.missileAccuracy = 0.26f; d.missileDamage = 36f; d.missileArmorPiercing = 55f; // salvosu yeniçeriden zayıf
+            d.missileAccuracy = 0.28f; d.missileDamage = 36f; d.missileArmorPiercing = 55f; // salvosu yeniçeriden zayıf
             d.firearmMoraleMultiplier = 2f; d.missileSpeed = 350f;
         }),
         ("Habsburg_AgirSuvari", d =>
         {
             d.unitId = "agir_suvari"; d.displayName = "Ağır Süvari"; d.factionId = "habsburg";
             d.soldierCount = 50; d.defaultWidth = 10; d.slotSpacing = 2f;
-            d.walkSpeed = 2.8f; d.runSpeed = 7.5f; d.acceleration = 2.6f; d.staminaDrainPerSec = 1f / 28f; // sipahiden yavaş
+            d.walkSpeed = 2.8f; d.runSpeed = 8.0f; d.acceleration = 2.6f; d.staminaDrainPerSec = 1f / 28f; // sipahiden biraz yavaş
             d.meleeAttack = 44f; d.meleeDefense = 34f; d.weaponDamage = 33f; d.armorPiercing = 11f; d.armor = 48f;
             d.mounted = true; d.discipline = 1.1f;
-            d.chargeImpact = 0.16f; // sipahiden sert ama yavaş
+            d.chargeImpact = 0.16f; // şarj darbesi (hız × etki) sipahiyle eşit; zırhı daha ağır
             d.soldierScale = 1.1f; d.sightRange = 70f;
         }),
         ("Habsburg_Doppelsoldner", d =>

@@ -18,7 +18,7 @@ MonoBehaviour:
   maxSlots: 3
   minSlots: 0
   soldierCount: 110
-  defaultWidth: 30
+  defaultWidth: 25
   slotSpacing: 1.5
   walkSpeed: 1.4
   runSpeed: 3.8
@@ -39,7 +39,7 @@ MonoBehaviour:
   sightRange: 60
   range: 50
   reloadTime: 18
-  missileAccuracy: 0.26
+  missileAccuracy: 0.28
   missileDamage: 36
   missileArmorPiercing: 55
   shootingRanks: 2

@@ -18,7 +18,7 @@ MonoBehaviour:
   maxSlots: 3
   minSlots: 0
   soldierCount: 100
-  defaultWidth: 25
+  defaultWidth: 24
   slotSpacing: 1.5
   walkSpeed: 1.4
   runSpeed: 3.9
