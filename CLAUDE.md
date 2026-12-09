@@ -800,11 +800,16 @@ okçu 5.874 bütçe üstü, oyunda ölçülüp gerekirse sadeleştirilecek. Teme
 (Ref_Rig → Idle, Walk, Run döngülü, Die; `Ordu/Modeller/Temel Klipleri Ayarla`, 30 fps doğru okunuyor). Saldırı klipleri
 birim başına NOTLAR'daki tabloda. Süvari modelleri yok (Blender'da yapılacak). Bilinen: gri miğferli 5 birim uzaktan
 benziyor (metal, takım rengi almaz); Doppelsöldner çenesinde hafif renklenme.
+**Osmanlı bağlandı (2026-12-09, build'de test edildi):** piyade (`Test_Piyade`) = Azap + kılıç/kalkan, kargılı = Azap +
+`Mizrak_Kisa` (3 m). Okçu, tüfekli, sipahi, topçu eski modelleriyle. Bot maçında görüldü, FPS ~270–410.
 
 **Model boru hattı:** Tüm modeller Mixamo iskeletli, kemik adları aynı → **animasyon klipleri fraksiyonlar
-arasında paylaşılır**; yeni fraksiyon için sadece mesh + silah gerekir. `VatBaker`'a birim başına
-"klip kaynağı" (başka bir modelin FBX'i) eklenecek. Rol başına bir klip seti hazırlanır (kargı saldırısı,
-iki elli kılıç, arbalet, uzun yay); bugünkü genel Mixamo kombolarının yerine.
+arasında paylaşılır**; yeni fraksiyon için sadece mesh + silah gerekir. **Yapıldı (2026-12-09):** `VatBaker` klip
+kaynağı `"Yol.fbx>Klip"` (Assets/Art'a göre) → kaynak FBX ayrı kopyada oynatılır, kemiklerin yerel dönüşleri ada göre
+hedefe kopyalanır, kemik boyları hedefin kalır, kalça yükseklik oranıyla ölçeklenir (`ClipSources`/`Retarget`).
+Tek dokulu teslimler `Tex("<Klasör>/<Ad>")` (doku sadece modelin materyaline, silahlara değil). Kestirmeler: Azap saldırısı
+eski askerin genel kılıç kombosu, kargılı saldırısı genel kombo (kargı savruluyor); rol klipleri (`Klipler_Teber` vb.)
+ilgili milletler bağlanırken kullanılacak.
 
 **Sıra:** (1) Mevcut 5 birim = Osmanlı (Test_Piyade → Azap, Kargılı → Azap mızraklı, + Akıncı);
 (2) ikinci fraksiyon tek başına (öneri **Habsburg**: Osmanlı'ya en net zıt kimlik), Osmanlı–Habsburg dengesi

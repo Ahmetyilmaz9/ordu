@@ -38,23 +38,36 @@ public static class VatBaker
 
     static Weapon Ref(Weapon w, string clip, float t) { w.refClip = clip; w.refTime = t; return w; }
 
+    // Klip kaynağı: "Klip" modelin kendi FBX'inden; "Yol.fbx>Klip" başka bir FBX'ten (Assets/Art/'a göre), kemik
+    // adlarıyla aktarılır (Retarget). Bütün piyadeler aynı Mixamo kemik adlarını kullanır.
+    const string ArtDir = "Assets/Art/";
+    const string Temel = "Animations/Klipler_Temel.fbx>";
+    const string UltraClip = "Models/SoldierUltra/SoldierUltra.fbx>";
+
+    // Teslim edilen tek dokulu modeller: her materyale aynı doku (yanında _TeamMask.png).
+    static Dictionary<string, string> Tex(string pathNoExt) => new() { { "*", ModelsDir + pathNoExt + ".png" } };
+
     static readonly Unit[] Units =
     {
         new Unit
         {
-            asset = "Test_Piyade", model = "Soldier/Soldier.fbx",
-            clips = new[] { ("Idle", "Idle_9"), ("Walk", "Walking"), ("Run", "Running"), ("Attack", "Attack"), ("Die", "Dead") },
+            // Osmanlı azap (kılıç + kalkan). Temel klipler ortak dosyadan, saldırı eski askerin kılıç kombosundan.
+            asset = "Test_Piyade", model = "Osmanli_Azap/Osmanli_Azap.fbx",
+            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", "Models/Soldier/Soldier.fbx>Attack"), ("Die", Temel + "Die") },
             weapons = new[]
             {
                 W("Sword", "mixamorig:RightHand", 0.9f, 0.08f, Vector3.forward, Vector3.right),
                 W("Shield", "mixamorig:LeftForeArm", 0.6f, 0.5f, Vector3.forward, Vector3.up, new Vector3(0f, 0.06f, 0f)),
             },
+            textures = Tex("Osmanli_Azap/Osmanli_Azap"),
         },
         new Unit
         {
-            asset = "Kargili", model = "SoldierUltra/SoldierUltra.fbx",
-            clips = new[] { ("Idle", "Combat_Stance"), ("Walk", "Walking"), ("Run", "Running"), ("Attack", "Weapon_Combo_2"), ("Die", "Dead") },
-            weapons = new[] { Ref(W("Pike", "mixamorig:RightHand", 3.6f, 0.3f, Vector3.up, Vector3.right), "Combat_Stance", 0.5f) },
+            // Osmanlı azap mızraklı: aynı azap modeli + kısa mızrak (3 m, dipten 1 m'den tutulur).
+            asset = "Kargili", model = "Osmanli_Azap/Osmanli_Azap.fbx",
+            clips = new[] { ("Idle", UltraClip + "Combat_Stance"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"), ("Die", Temel + "Die") },
+            weapons = new[] { Ref(W("Mizrak_Kisa", "mixamorig:RightHand", 3.0f, 0.33f, Vector3.up, Vector3.right), UltraClip + "Combat_Stance", 0.5f) },
+            textures = Tex("Osmanli_Azap/Osmanli_Azap"),
         },
         new Unit
         {
@@ -152,11 +165,12 @@ public static class VatBaker
     // Gömülü dokuları model klasörüne çıkar; materyaller onlara bağlansın.
     static void PrepareTextures()
     {
-        foreach (var path in Directory.GetFiles(ModelsDir, "*.fbx", SearchOption.AllDirectories).Select(p => p.Replace('\\', '/')))
+        foreach (var path in Units.Select(u => ModelsDir + u.model).Concat(Guns.Select(g => ModelsDir + g.model)).Distinct())
         {
             var imp = (ModelImporter)AssetImporter.GetAtPath(path);
             string dir = Path.GetDirectoryName(path).Replace('\\', '/') + "/Textures";
-            if (!Directory.Exists(dir) || !Directory.GetFiles(dir, "*.png").Any())
+            bool ownTextures = Units.Any(u => ModelsDir + u.model == path && u.textures != null && u.textures.ContainsKey("*"));
+            if (!ownTextures && (!Directory.Exists(dir) || !Directory.GetFiles(dir, "*.png").Any()))
             {
                 Directory.CreateDirectory(dir);
                 imp.ExtractTextures(dir);
@@ -177,7 +191,8 @@ public static class VatBaker
         var inst = Object.Instantiate(src);
         inst.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
 
-        var followers = u.weapons.Select(w => Attach(inst, w, all)).ToList();
+        var sources = new ClipSources(inst, all);
+        var followers = u.weapons.Select(w => Attach(inst, w, sources)).ToList();
 
         // Çizilecek parçalar: deri mesh'ler + takılı silahlar. Namlu alevi gibi gizli parçalar da dahil (ölçekle gizleniyor).
         var parts = inst.GetComponentsInChildren<Renderer>().ToList();
@@ -202,15 +217,15 @@ public static class VatBaker
         var frames = new List<(Vector3[] p, Vector3[] n)>();
         foreach (var (canon, source) in u.clips)
         {
-            var clip = all.FirstOrDefault(c => c.name == source || c.name.EndsWith("|" + source) || c.name.EndsWith(source + "|BaseLayer"));
-            if (clip == null) { Debug.LogError($"[VAT] {u.asset}: klip yok '{source}' (var: {string.Join(", ", all.Select(c => c.name))})"); continue; }
+            var clip = sources.Find(source);
+            if (clip == null) { Debug.LogError($"[VAT] {u.asset}: klip yok '{source}'"); continue; }
             bool loop = canon != VatModel.Die && canon != VatModel.Fire;
             int n = Mathf.Min(MaxFramesPerClip, Mathf.Max(2, Mathf.RoundToInt(clip.length * Fps) + (loop ? 0 : 1)));
             int start = frames.Count;
             for (int f = 0; f < n; f++)
             {
                 float t = loop ? clip.length * f / n : Mathf.Min(clip.length, f / Fps);
-                clip.SampleAnimation(inst, t);
+                sources.Sample(clip, t);
                 Follow(followers);
                 var snap = Snapshot(parts, vertexCount);
                 if (unitScale != 1f) for (int v = 0; v < snap.p.Length; v++) snap.p[v] *= unitScale;
@@ -261,7 +276,9 @@ public static class VatBaker
         mesh.subMeshCount = subs.Count;
         for (int s = 0; s < subs.Count; s++) mesh.SetTriangles(subs[s].idx, s, false);
         mesh.bounds = new Bounds(Vector3.up, Vector3.one * 6f); // animasyon taşar; kaba ama güvenli
+        var modelMats = new HashSet<Material>(inst.GetComponentsInChildren<SkinnedMeshRenderer>().SelectMany(r => r.sharedMaterials)); // "*" dokusu silahlara gitmesin
         Object.DestroyImmediate(inst);
+        sources.Dispose();
 
         // Asset
         string assetPath = OutDir + u.asset + "_VAT.asset";
@@ -280,7 +297,8 @@ public static class VatBaker
             m.SetTexture("_PosTex", pos);
             m.SetTexture("_NrmTex", nrm);
             Texture tex = s.src.HasProperty("_BaseMap") ? s.src.GetTexture("_BaseMap") : s.src.mainTexture;
-            if (u.textures != null && u.textures.TryGetValue(s.src.name, out var tp)) tex = AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
+            if (u.textures != null && (u.textures.TryGetValue(s.src.name, out var tp) || (modelMats.Contains(s.src) && u.textures.TryGetValue("*", out tp))))
+                tex = AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
             m.SetTexture("_BaseMap", tex);
             m.SetColor("_BaseColor", tex != null ? Color.white : (s.src.HasProperty("_BaseColor") ? s.src.GetColor("_BaseColor") : s.src.color));
             AssetDatabase.AddObjectToAsset(m, vat);
@@ -352,10 +370,10 @@ public static class VatBaker
     }
 
     // Silahı dinlenme pozunda ele yerleştir; kemiğe göre yerini sakla.
-    static Follower Attach(GameObject inst, Weapon w, AnimationClip[] clips)
+    static Follower Attach(GameObject inst, Weapon w, ClipSources sources)
     {
-        var refClip = w.refClip == null ? null : clips.First(c => c.name == w.refClip || c.name.EndsWith("|" + w.refClip) || c.name.EndsWith(w.refClip + "|BaseLayer"));
-        refClip?.SampleAnimation(inst, refClip.length * w.refTime);
+        var refClip = w.refClip == null ? null : sources.Find(w.refClip);
+        if (refClip != null) sources.Sample(refClip, refClip.length * w.refTime);
         var bone = inst.GetComponentsInChildren<Transform>().First(t => t.name == w.bone);
         var src = AssetDatabase.LoadAssetAtPath<GameObject>(w.fbx);
         var go = Object.Instantiate(src);
@@ -395,25 +413,28 @@ public static class VatBaker
     public static void Preview()
     {
         string outDir = System.Environment.GetEnvironmentVariable("PROBE_OUT");
+        string only = System.Environment.GetEnvironmentVariable("PROBE_UNITS"); // virgüllü birim listesi (boş = hepsi)
         PrepareTextures();
-        foreach (var u in Units)
+        foreach (var u in Units.Where(x => string.IsNullOrEmpty(only) || only.Split(',').Contains(x.asset)))
         {
             string path = ModelsDir + u.model;
             var inst = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
-            var all = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().ToArray();
-            var followers = u.weapons.Select(w => Attach(inst, w, all)).ToList();
+            var all = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).ToArray();
+            var sources = new ClipSources(inst, all);
+            var followers = u.weapons.Select(w => Attach(inst, w, sources)).ToList();
             foreach (var (canon, source) in u.clips)
             {
-                var clip = all.FirstOrDefault(c => c.name == source || c.name.EndsWith("|" + source) || c.name.EndsWith(source + "|BaseLayer"));
-                if (clip == null || (canon != "Idle" && canon != "Attack" && canon != "Fire")) continue;
+                var clip = sources.Find(source);
+                if (clip == null) continue;
                 foreach (float k in canon == "Idle" ? new[] { 0.35f } : new[] { 0.2f, 0.4f, 0.6f, 0.8f })
                 {
-                    clip.SampleAnimation(inst, clip.length * k);
+                    sources.Sample(clip, clip.length * k);
                     Follow(followers);
                     Render(inst, Path.Combine(outDir, $"{u.asset}_{canon}_{k * 100:00}.png"));
                 }
             }
             Object.DestroyImmediate(inst);
+            sources.Dispose();
         }
     }
 
@@ -442,5 +463,92 @@ public static class VatBaker
         File.WriteAllBytes(file, tex.EncodeToPNG());
         Object.DestroyImmediate(cam.gameObject); Object.DestroyImmediate(light.gameObject); rt.Release();
         
+    }
+
+    // Bir birimin klipleri: kendi FBX'inden ya da başka FBX'ten aktarılarak.
+    // Aktarma: kaynak FBX ayrı bir kopyada oynatılır, kemiklerin yerel dönüşleri ada göre hedefe kopyalanır.
+    // Kemik konumları (boylar) hedefin kalır; sadece kalça hareket eder (kalça yükseklikleri oranında ölçeklenerek).
+    sealed class ClipSources
+    {
+        readonly GameObject target;
+        readonly AnimationClip[] own;
+        readonly Dictionary<string, Retarget> foreign = new();
+        readonly Dictionary<AnimationClip, Retarget> owner = new();
+
+        public ClipSources(GameObject target, AnimationClip[] own) { this.target = target; this.own = own; }
+
+        static AnimationClip Match(IEnumerable<AnimationClip> clips, string name) =>
+            clips.FirstOrDefault(c => c.name == name || c.name.EndsWith("|" + name) || c.name.EndsWith(name + "|BaseLayer"));
+
+        public AnimationClip Find(string spec)
+        {
+            int k = spec.IndexOf('>');
+            if (k < 0) return Match(own, spec);
+            string path = ArtDir + spec.Substring(0, k), name = spec.Substring(k + 1);
+            if (!foreign.TryGetValue(path, out var rt)) foreign[path] = rt = new Retarget(path, target);
+            var clip = Match(rt.clips, name);
+            if (clip != null) owner[clip] = rt;
+            else Debug.LogError($"[VAT] {path}: klip yok '{name}' (var: {string.Join(", ", rt.clips.Select(c => c.name))})");
+            return clip;
+        }
+
+        public void Sample(AnimationClip clip, float t)
+        {
+            if (owner.TryGetValue(clip, out var rt)) rt.Apply(clip, t);
+            else clip.SampleAnimation(target, t);
+        }
+
+        public void Dispose() { foreach (var rt in foreign.Values) rt.Dispose(); }
+    }
+
+    sealed class Retarget
+    {
+        const string HipsName = "mixamorig:Hips";
+        public readonly AnimationClip[] clips;
+        readonly GameObject src;
+        readonly List<(Transform tgt, Transform src)> pairs = new();
+        readonly Transform srcHips, tgtHips;
+        readonly Vector3 srcRestPos, tgtRestPos;
+        readonly Quaternion srcRestRot, tgtRestRot;
+
+        public Retarget(string path, GameObject target)
+        {
+            clips = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).ToArray();
+            src = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            src.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var srcBones = src.GetComponentsInChildren<Transform>().GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+            foreach (var t in target.GetComponentsInChildren<Transform>())
+                if (t.name.StartsWith("mixamorig:") && t.name != HipsName && srcBones.TryGetValue(t.name, out var s)) pairs.Add((t, s));
+            srcHips = srcBones[HipsName];
+            tgtHips = target.GetComponentsInChildren<Transform>().First(t => t.name == HipsName);
+            (srcRestPos, srcRestRot) = Rest(src, srcHips);
+            (tgtRestPos, tgtRestRot) = Rest(target, tgtHips);
+            // kaynak kopya çizilmesin (önizleme görüntülerine girmesin)
+            foreach (var r in src.GetComponentsInChildren<Renderer>()) r.enabled = false;
+        }
+
+        // Dinlenme pozu bind pose'tan (FBX'in varsayılan pozu bir klip karesi olabilir).
+        static (Vector3, Quaternion) Rest(GameObject root, Transform bone)
+        {
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                int i = System.Array.IndexOf(smr.bones, bone);
+                if (i < 0) continue;
+                var m = smr.transform.localToWorldMatrix * smr.sharedMesh.bindposes[i].inverse;
+                return (m.GetColumn(3), Quaternion.LookRotation(m.GetColumn(2), m.GetColumn(1)));
+            }
+            return (bone.position, bone.rotation);
+        }
+
+        public void Apply(AnimationClip clip, float t)
+        {
+            clip.SampleAnimation(src, t);
+            foreach (var (tgt, s) in pairs) tgt.localRotation = s.localRotation;
+            float k = tgtRestPos.y / Mathf.Max(0.01f, srcRestPos.y); // kalça yüksekliği oranı
+            tgtHips.position = tgtRestPos + (srcHips.position - srcRestPos) * k;
+            tgtHips.rotation = srcHips.rotation * Quaternion.Inverse(srcRestRot) * tgtRestRot;
+        }
+
+        public void Dispose() => Object.DestroyImmediate(src);
     }
 }
