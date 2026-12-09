@@ -815,8 +815,25 @@ tablosuyla (Blender → Unity x işareti döner; arbalet ve zweihänder önizlem
 elden sol ele. Bot maçı Habsburg (istemci) – Osmanlı (bot): hatasız, FPS 270–740. Kestirmeler: **ağır süvari sipahi
 modeli** (model yok); **arkebüz geçici** (kodla kurulan kutu tüfek, `Weapons/Arkebuz_Gecici`; gerçeği yardımcıdan);
 arkebüz duruşta namlusu yere bakıyor (silah atış pozuna göre sabit); Habsburg komutan/topçu Osmanlı modeliyle;
-"Doppelsöldner kargı hattını kırar" henüz yok (sadece yüksek saldırı + zırh delme); değerler dengelenmedi (ilk maçta
-Habsburg komutanı erken düştü, Landsknecht kaçtı — bot testi gerek).
+"Doppelsöldner kargı hattını kırar" henüz yok (sadece yüksek saldırı + zırh delme).
+
+**Grafiksiz bot-vs-bot denge testi: yapıldı (2026-12-09).** Sunucu `-botvsbot`: iki takım da bot, istemci yok,
+`Time.captureDeltaTime` sabit adım (`-simdt`, varsayılan 1/30) → ~10× hızlı (4 dk'lık savaş ~25 sn). NGO saati gerçek
+zamanla ilerlediği için sunucu zamanlayıcıları (doldurma, düzen değişimi, yerleştirme, faz süresi) `Battalion.Now`
+üstünden: denge modunda `Time.timeAsDouble`, normalde `ServerTime`. Argümanlar: `-botfaction osmanli,habsburg` (takım
+başına), `-army0/-army1 piyade,okcu,...` (unitId listesi, kural yok: düello/rol eşli ordu), `-seed`, `-port` (paralel),
+`-statsout <jsonl>`. `BalanceStats` maç sonunda birim başına asker/ayakta/kaçan/öldürme (öldürme saldırana yazılır) tek
+satır yazıp çıkar. Betikler `Tools/Denge/` (Git Bash): `denge.sh` (millet maçları), `duello.sh` (eşleşme dosyası, taraf
+değiştirerek), `analiz.py`, `duello_ozet.py`. Değer değiştirince: `OrduMenu.UnitSpecs` → `-executeMethod
+OrduMenu.ApplyUnitSpecsBatch` → BuildServer → betikler.
+Bulgular: (1) **Diziliş hatası düzeltildi**: bölükler roster genel sırasıyla diziliyordu; ortak komutan+topçu Habsburg'da
+ön sıranın başına düşüp erken ölüyordu → `ArmyRules.RoleOrder` (piyade, yay, tüfek, süvari, kargı, komutan, topçu).
+(2) Habsburg listesi rol sırasına konuldu (varsayılan ordu sırayla dolar; önceden 2 atıcı, şimdi 3). (3) **Savaş
+deterministik ve kartopu**: piyade–piyade aynası hep tam beraberlik; en küçük fark (kargının şarj karşılama 0,8/0,7
+farkı) düelloyu %70 kayıpsız zafere çevirir → düello tablosu oransal güç ölçmez, ölçüt ordu maçı. İleride yakın dövüşe
+küçük rastgelelik düşünülebilir. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
+ordularda (2 piyade, 2 yay, 2 tüfek, süvari, kargı) Habsburg 20–0: kompozisyon değerlerden baskın. Sipahi ordunun en
+verimlisi (asker başına 1,6 öldürme). Habsburg değerleri Osmanlı karşılıklarına yaklaştırıldı (disiplin eşit).
 
 **Model boru hattı:** Tüm modeller Mixamo iskeletli, kemik adları aynı → **animasyon klipleri fraksiyonlar
 arasında paylaşılır**; yeni fraksiyon için sadece mesh + silah gerekir. **Yapıldı (2026-12-09):** `VatBaker` klip

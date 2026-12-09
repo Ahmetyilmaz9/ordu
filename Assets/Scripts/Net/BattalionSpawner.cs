@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -39,7 +40,8 @@ public class BattalionSpawner : MonoBehaviour
 #if UNITY_EDITOR
         vsBot |= UnityEditor.EditorPrefs.GetBool(VsBotPref, false);
 #endif
-        if (vsBot) teamOwner[1] = NetworkManager.ServerClientId;
+        if (vsBot || BalanceStats.Enabled) teamOwner[1] = NetworkManager.ServerClientId;
+        if (BalanceStats.Enabled) teamOwner[0] = NetworkManager.ServerClientId; // denge testi: iki taraf da bot
     }
 
     // shortcut: üçüncü oyuncu izleyici kalır, kopan oyuncunun takımı boşalmaz; yeniden bağlanma M6b'de.
@@ -64,6 +66,9 @@ public class BattalionSpawner : MonoBehaviour
         var units = new List<byte>();
         for (int i = 0; i < counts.Length; i++)
             for (int n = 0; n < counts[i]; n++) units.Add((byte)i);
+        // Diziliş role göre (roster sırasına göre değil): yoksa ortak birimler (komutan, topçu) bazı milletlerde
+        // ön sıranın başına düşer. Sıralama kararlı.
+        units = units.OrderBy(u => ArmyRules.RoleOrder(roster.units[u])).ToList();
 
         var widths = new float[units.Count];
         for (int i = 0; i < widths.Length; i++)

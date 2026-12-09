@@ -1,0 +1,11 @@
+piyade vs landsknecht
+kargili vs landsknecht_kargili
+okcu vs arbaletci
+tufekli vs arkebuzcu
+sipahi vs agir_suvari
+doppelsoldner vs piyade
+doppelsoldner vs landsknecht
+sipahi vs landsknecht_kargili
+agir_suvari vs kargili
+sipahi vs landsknecht
+okcu vs landsknecht

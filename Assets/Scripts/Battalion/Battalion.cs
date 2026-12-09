@@ -15,6 +15,9 @@ public class Battalion : NetworkBehaviour
     [SerializeField] UnitRoster roster;
     UnitDefinition definition; // roster[UnitIndex]; spawn'da iki tarafta da aynı asset'ten
     public UnitDefinition Definition => definition;
+    // Sunucu saati. Denge testinde (-botvsbot) simülasyon gerçek zamandan hızlı koşar; NGO saati gerçek zamanla
+    // ilerlediği için orada oyun saati kullanılır (istemci yok, karşılaştırma tutarlı).
+    public static double Now => BalanceStats.Enabled ? Time.timeAsDouble : NetworkManager.Singleton.ServerTime.Time;
     public UnitRoster Roster => roster;
 
     public readonly NetworkVariable<byte> UnitIndex = new NetworkVariable<byte>();
@@ -135,7 +138,7 @@ public class Battalion : NetworkBehaviour
     public override void OnNetworkDespawn() => All.Remove(this);
 
     // Geçiş sırasında bölük yavaş ve savunmasız.
-    public bool IsTransitioning => NetworkManager != null && NetworkManager.ServerTime.Time < TransitionEndTime.Value;
+    public bool IsTransitioning => NetworkManager != null && Now < TransitionEndTime.Value;
 
     public Vector2 HalfExtents(out float maxRadius) =>
         Formation.HalfExtents(Type.Value, FormationWidth.Value, SoldierCount.Value, Spacing, out maxRadius);
@@ -258,10 +261,10 @@ public class Battalion : NetworkBehaviour
     }
 
     public bool IsRanged => definition.range > 0f;
-    public bool IsReloading => NetworkManager != null && NetworkManager.ServerTime.Time < ReloadEndTime.Value;
+    public bool IsReloading => NetworkManager != null && Now < ReloadEndTime.Value;
 
     // Sunucu: salvo atıldı; doldurma başlar, istemciler kozmetik efekti çizer.
-    public void ServerStartReload() => ReloadEndTime.Value = NetworkManager.ServerTime.Time + definition.reloadTime;
+    public void ServerStartReload() => ReloadEndTime.Value = Now + definition.reloadTime;
 
     public void ServerFired(Battalion target)
     {
@@ -277,7 +280,7 @@ public class Battalion : NetworkBehaviour
 
     // Kurulu mu: kurulum gerekmeyen birim hep kurulu.
     public bool IsDeployed => definition.deployTime <= 0f
-                              || (NetworkManager != null && NetworkManager.ServerTime.Time >= DeployReadyTime.Value);
+                              || (NetworkManager != null && Now >= DeployReadyTime.Value);
 
     // Kurulum ilerlemesi (0–1), etiket için.
     public float Deploy01
@@ -286,7 +289,7 @@ public class Battalion : NetworkBehaviour
         {
             if (IsDeployed) return 1f;
             if (DeployReadyTime.Value == NotDeployed) return 0f;
-            return 1f - (float)((DeployReadyTime.Value - NetworkManager.ServerTime.Time) / definition.deployTime);
+            return 1f - (float)((DeployReadyTime.Value - Now) / definition.deployTime);
         }
     }
 
@@ -297,7 +300,7 @@ public class Battalion : NetworkBehaviour
         double next = DeployReadyTime.Value;
         if (MatchManager.Deploying) next = 0;
         else if (walking) next = NotDeployed;
-        else if (next == NotDeployed) next = NetworkManager.ServerTime.Time + definition.deployTime;
+        else if (next == NotDeployed) next = Now + definition.deployTime;
         if (next != DeployReadyTime.Value) DeployReadyTime.Value = next;
     }
 
@@ -499,7 +502,7 @@ public class Battalion : NetworkBehaviour
     void StartTransition()
     {
         if (!MatchManager.Deploying)
-            TransitionEndTime.Value = NetworkManager.ServerTime.Time + definition.formationChangeTime;
+            TransitionEndTime.Value = Now + definition.formationChangeTime;
     }
 
     void Update()

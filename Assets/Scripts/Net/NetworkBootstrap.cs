@@ -27,6 +27,19 @@ public class NetworkBootstrap : MonoBehaviour
         {
             // Headless sunucu kare sınırı olmadan çekirdeği %100 yer; simülasyon için 60 yeter.
             if (Application.isBatchMode) Application.targetFrameRate = 60;
+            if (BalanceStats.Enabled)
+            {
+                // Denge testi: kare sınırı yok, her kare sabit simülasyon adımı (varsayılan 1/30 sn).
+                var a = Environment.GetCommandLineArgs();
+                int s = Array.IndexOf(a, "-simdt");
+                float dt = s >= 0 && s + 1 < a.Length && float.TryParse(a[s + 1], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : 1f / 30f;
+                Application.targetFrameRate = -1;
+                QualitySettings.vSyncCount = 0;
+                Time.captureDeltaTime = dt;
+                int seed = Array.IndexOf(a, "-seed");
+                if (seed >= 0 && seed + 1 < a.Length && int.TryParse(a[seed + 1], out int sv)) UnityEngine.Random.InitState(sv);
+            }
             transport.SetConnectionData("127.0.0.1", DefaultPort, "0.0.0.0"); // "-port" argümanı bunu ezer
             nm.StartServer();
             return;

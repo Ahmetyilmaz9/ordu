@@ -1,0 +1,1 @@
+komutan,topcu,piyade,piyade,okcu,okcu,tufekli,tufekli,sipahi,kargili vs komutan,topcu,landsknecht,landsknecht,arbaletci,arbaletci,arkebuzcu,arkebuzcu,agir_suvari,landsknecht_kargili

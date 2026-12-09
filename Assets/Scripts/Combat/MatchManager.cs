@@ -75,14 +75,19 @@ public class MatchManager : NetworkBehaviour
 
     byte[] DefaultArmy(int faction) => ArmyRules.Default(MaxSlots(faction), MinSlots(faction));
 
-    // Botun milleti: sunucuda "-botfaction <id>" (örn. habsburg), yoksa rastgele.
-    byte BotFaction()
+    // Botun milleti: sunucuda "-botfaction <id>" (örn. habsburg) ya da takım başına "-botfaction osmanli,habsburg";
+    // yoksa rastgele.
+    byte BotFaction(int team)
     {
         var args = System.Environment.GetCommandLineArgs();
         int a = System.Array.IndexOf(args, "-botfaction");
         if (a >= 0 && a + 1 < args.Length && roster.factions != null)
+        {
+            var ids = args[a + 1].Split(',');
+            string id = ids[Mathf.Min(team, ids.Length - 1)];
             for (int f = 0; f < roster.factions.Length; f++)
-                if (roster.factions[f].factionId == args[a + 1]) return (byte)f;
+                if (roster.factions[f].factionId == id) return (byte)f;
+        }
         return (byte)Random.Range(0, roster.FactionCount);
     }
 
@@ -120,7 +125,7 @@ public class MatchManager : NetworkBehaviour
         if (Owner0.Value != spawner.OwnerOf(0)) Owner0.Value = spawner.OwnerOf(0);
         if (Owner1.Value != spawner.OwnerOf(1)) Owner1.Value = spawner.OwnerOf(1);
 
-        bool timeUp = NetworkManager.ServerTime.Time >= PhaseEndTime.Value;
+        bool timeUp = Battalion.Now >= PhaseEndTime.Value;
         bool bothReady = ReadyMask.Value == 3;
 
         switch (Phase.Value)
@@ -130,7 +135,7 @@ public class MatchManager : NetworkBehaviour
                 for (int t = 0; t < 2; t++)
                     if (spawner.IsBot(t))
                     {
-                        factions[t] = BotFaction();
+                        factions[t] = BotFaction(t);
                         armies[t] = DefaultArmy(factions[t]);
                         Debug.Log($"[Maç] bot ({TeamNames[t]}): {roster.FactionName(factions[t])}");
                     }
@@ -140,7 +145,8 @@ public class MatchManager : NetworkBehaviour
             case MatchPhase.ArmySelect:
                 if (!bothReady && !timeUp) return;
                 for (int t = 0; t < 2; t++)
-                    spawner.SpawnArmy((byte)t, roster.ToGlobal(factions[t], armies[t] ?? DefaultArmy(factions[t]))); // süre bittiyse varsayılan
+                    spawner.SpawnArmy((byte)t, BalanceStats.ArmyOverride(t, roster) ??
+                        roster.ToGlobal(factions[t], armies[t] ?? DefaultArmy(factions[t]))); // süre bittiyse varsayılan
                 Enter(MatchPhase.Deploy, deploySeconds);
                 break;
 
@@ -148,6 +154,7 @@ public class MatchManager : NetworkBehaviour
                 if (!bothReady && !timeUp) return;
                 // Gizli bölükler artık FogSystem'e kalır: sadece görüş mesafesindekiler gösterilir.
                 Enter(MatchPhase.Battle, matchDurationSeconds);
+                BalanceStats.Begin();
                 break;
 
             case MatchPhase.Battle:
@@ -159,7 +166,7 @@ public class MatchManager : NetworkBehaviour
     void Enter(MatchPhase phase, float seconds)
     {
         Phase.Value = phase;
-        PhaseEndTime.Value = NetworkManager.ServerTime.Time + seconds;
+        PhaseEndTime.Value = Battalion.Now + seconds;
         // Bot her fazda hemen hazır.
         byte ready = 0;
         for (int t = 0; t < 2; t++)
@@ -182,6 +189,7 @@ public class MatchManager : NetworkBehaviour
         if (result == NoWinner) return;
         Winner.Value = result;
         Phase.Value = MatchPhase.Ended;
+        BalanceStats.End(result, roster.FactionName(factions[0]), roster.FactionName(factions[1]));
     }
 }
 

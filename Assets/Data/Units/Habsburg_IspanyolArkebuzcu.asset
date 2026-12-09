@@ -17,7 +17,7 @@ MonoBehaviour:
   factionId: habsburg
   maxSlots: 3
   minSlots: 0
-  soldierCount: 120
+  soldierCount: 110
   defaultWidth: 30
   slotSpacing: 1.5
   walkSpeed: 1.4
@@ -40,7 +40,7 @@ MonoBehaviour:
   range: 50
   reloadTime: 18
   missileAccuracy: 0.26
-  missileDamage: 38
+  missileDamage: 36
   missileArmorPiercing: 55
   shootingRanks: 2
   firearmMoraleMultiplier: 2

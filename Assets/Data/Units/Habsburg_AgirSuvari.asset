@@ -25,17 +25,17 @@ MonoBehaviour:
   acceleration: 2.6
   formationChangeTime: 4.5
   transitionSpeedFactor: 0.4
-  meleeAttack: 47
-  meleeDefense: 35
-  weaponDamage: 34
-  armorPiercing: 12
-  armor: 55
+  meleeAttack: 44
+  meleeDefense: 34
+  weaponDamage: 33
+  armorPiercing: 11
+  armor: 48
   hitPoints: 100
   mounted: 1
   bonusVsMounted: 0
-  chargeImpact: 0.17
+  chargeImpact: 0.16
   antiChargeFront: 0
-  discipline: 1.2
+  discipline: 1.1
   sightRange: 70
   range: 0
   reloadTime: 0

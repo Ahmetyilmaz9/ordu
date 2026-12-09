@@ -278,7 +278,11 @@ public class CombatSystem : MonoBehaviour
             }
             hits.Sort((x, y) => x.along.CompareTo(y.along)); // gülle yolundaki sırayla
             for (int h = 0; h < hits.Count && h < ball.maxKills; h++)
-                hits[h].b.ServerKill(hits[h].slot, ball.moraleMultiplier);        }
+                {
+                hits[h].b.ServerKill(hits[h].slot, ball.moraleMultiplier);
+                BalanceStats.Credit(ball.shooter.NetworkObjectId);
+            }
+        }
     }
 
     void LandVolleys()
@@ -306,6 +310,7 @@ public class CombatSystem : MonoBehaviour
                 victim.SoldierCount.Value, victim.Spacing, victim.Alive.Value, side, contactCenter);
             if (slot < 0) break;
             victim.ServerKill(slot, moraleMultiplier);
+            BalanceStats.Credit(key.Item2);
             pending -= 1f;
         }
         pendingKills[key] = pending;

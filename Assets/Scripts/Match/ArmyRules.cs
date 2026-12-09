@@ -60,6 +60,18 @@ public static class ArmyRules
     }
 
     // Varsayılan diziliş: genişliklere göre soldan sağa, sıra dolunca bir sıra geriye. (x, sıra no)
+    // Başlangıç dizilişindeki sıra (soldan sağa, önden arkaya): piyade, yay/arbalet, tüfek, süvari, kargı,
+    // komutan, topçu. Komutan ve topçu böylece arka sıraya kalır.
+    public static int RoleOrder(UnitDefinition d)
+    {
+        if (d.fixedFormation) return 6;
+        if (d.auraRadius > 0f) return 5;
+        if (d.antiChargeFront > 0f) return 4;
+        if (d.mounted) return 3;
+        if (d.range > 0f) return d.firearmMoraleMultiplier > 1f ? 2 : 1;
+        return 0;
+    }
+
     public static Vector2[] Layout(float[] widths, float maxRowWidth)
     {
         var result = new Vector2[widths.Length];

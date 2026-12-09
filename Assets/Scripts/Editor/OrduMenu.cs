@@ -404,18 +404,18 @@ public static class OrduMenu
         {
             d.unitId = "landsknecht"; d.displayName = "Landsknecht"; d.factionId = "habsburg";
             d.walkSpeed = 1.5f; d.runSpeed = 4f; d.acceleration = 1.5f;
-            d.meleeAttack = 33f; d.meleeDefense = 30f; d.weaponDamage = 26f; d.armorPiercing = 6f; d.armor = 25f; // azaptan iyi, pahalı paralı
-            d.discipline = 1.0f; d.chargeImpact = 0.05f;
+            d.meleeAttack = 30f; d.meleeDefense = 30f; d.weaponDamage = 25f; d.armorPiercing = 6f; d.armor = 21f; // azaptan biraz iyi silah, moral aynı
+            d.discipline = 0.9f; d.chargeImpact = 0.05f;
         }),
         ("Habsburg_LandsknechtKargili", d =>
         {
             d.unitId = "landsknecht_kargili"; d.displayName = "Landsknecht Kargılı"; d.factionId = "habsburg";
             d.soldierCount = 180; d.defaultWidth = 30;
             d.walkSpeed = 1.3f; d.runSpeed = 3.4f; d.acceleration = 1.2f;
-            d.meleeAttack = 27f; d.meleeDefense = 45f; d.weaponDamage = 28f; d.armorPiercing = 8f; d.armor = 35f;
+            d.meleeAttack = 25f; d.meleeDefense = 40f; d.weaponDamage = 28f; d.armorPiercing = 8f; d.armor = 35f;
             d.bonusVsMounted = 28f; d.chargeImpact = 0.02f;
             d.antiChargeFront = 0.8f; // oyundaki en iyi kargı (azap mızraklı 0,7)
-            d.discipline = 1.1f;
+            d.discipline = 1.0f;
         }),
         ("Habsburg_Arbaletci", d =>
         {
@@ -425,17 +425,17 @@ public static class OrduMenu
             d.meleeAttack = 18f; d.meleeDefense = 15f; d.weaponDamage = 18f; d.armorPiercing = 2f; d.armor = 20f;
             d.discipline = 0.9f; d.chargeImpact = 0.03f;
             d.range = 65f; d.reloadTime = 6f; d.shootingRanks = 0; d.missileSpeed = 55f; // yavaş doldurur (okçu 3 sn)
-            d.missileAccuracy = 0.15f; d.missileDamage = 28f; d.missileArmorPiercing = 25f;  // zırh deler
+            d.missileAccuracy = 0.15f; d.missileDamage = 24f; d.missileArmorPiercing = 20f;  // zırh deler
         }),
         ("Habsburg_IspanyolArkebuzcu", d =>
         {
             d.unitId = "arkebuzcu"; d.displayName = "İspanyol Arkebüzcü"; d.factionId = "habsburg";
-            d.soldierCount = 120; d.defaultWidth = 30;               // yeniçeriden kalabalık
+            d.soldierCount = 110; d.defaultWidth = 30;               // yeniçeriden biraz kalabalık
             d.walkSpeed = 1.4f; d.runSpeed = 3.8f; d.acceleration = 1.4f;
             d.meleeAttack = 20f; d.meleeDefense = 15f; d.weaponDamage = 20f; d.armorPiercing = 5f; d.armor = 22f;
             d.discipline = 1.1f; d.chargeImpact = 0.03f;
             d.range = 50f; d.reloadTime = 18f; d.shootingRanks = 2;
-            d.missileAccuracy = 0.26f; d.missileDamage = 38f; d.missileArmorPiercing = 55f; // salvosu yeniçeriden zayıf
+            d.missileAccuracy = 0.26f; d.missileDamage = 36f; d.missileArmorPiercing = 55f; // salvosu yeniçeriden zayıf
             d.firearmMoraleMultiplier = 2f; d.missileSpeed = 350f;
         }),
         ("Habsburg_AgirSuvari", d =>
@@ -443,9 +443,9 @@ public static class OrduMenu
             d.unitId = "agir_suvari"; d.displayName = "Ağır Süvari"; d.factionId = "habsburg";
             d.soldierCount = 50; d.defaultWidth = 10; d.slotSpacing = 2f;
             d.walkSpeed = 2.8f; d.runSpeed = 7.5f; d.acceleration = 2.6f; d.staminaDrainPerSec = 1f / 28f; // sipahiden yavaş
-            d.meleeAttack = 47f; d.meleeDefense = 35f; d.weaponDamage = 34f; d.armorPiercing = 12f; d.armor = 55f;
-            d.mounted = true; d.discipline = 1.2f;
-            d.chargeImpact = 0.17f; // sipahiden sert
+            d.meleeAttack = 44f; d.meleeDefense = 34f; d.weaponDamage = 33f; d.armorPiercing = 11f; d.armor = 48f;
+            d.mounted = true; d.discipline = 1.1f;
+            d.chargeImpact = 0.16f; // sipahiden sert ama yavaş
             d.soldierScale = 1.1f; d.sightRange = 70f;
         }),
         ("Habsburg_Doppelsoldner", d =>
@@ -463,8 +463,9 @@ public static class OrduMenu
     static readonly (string id, string name, string[] units)[] FactionSpecs =
     {
         ("osmanli", "Osmanlı", new[] { "Test_Piyade", "Okcu", "Tufekli", "Sipahi", "Kargili", "Komutan", "Topcu" }),
-        ("habsburg", "Habsburg", new[] { "Habsburg_Landsknecht", "Habsburg_LandsknechtKargili", "Habsburg_Arbaletci",
-            "Habsburg_IspanyolArkebuzcu", "Habsburg_AgirSuvari", "Habsburg_Doppelsoldner", "Komutan", "Topcu" }),
+        // Sıra = varsayılan ordunun dolma sırası (ArmyRules.Default sırayla birer ekler): rol sırası Osmanlı'yla aynı.
+        ("habsburg", "Habsburg", new[] { "Habsburg_Landsknecht", "Habsburg_Arbaletci", "Habsburg_IspanyolArkebuzcu",
+            "Habsburg_AgirSuvari", "Habsburg_LandsknechtKargili", "Habsburg_Doppelsoldner", "Komutan", "Topcu" }),
     };
     const string FactionsFolder = "Assets/Data/Factions/";
 
@@ -540,6 +541,12 @@ public static class OrduMenu
     {
         if (!EditorUtility.DisplayDialog("Birim değerleri", "Birim dosyalarındaki savaş değerleri önerilen değerlerle değiştirilecek. Inspector'da yaptığın ayarlar kaybolur.", "Uygula", "Vazgeç"))
             return;
+        ApplyUnitSpecsBatch();
+    }
+
+    // Batch (denge testi): -executeMethod OrduMenu.ApplyUnitSpecsBatch
+    public static void ApplyUnitSpecsBatch()
+    {
         foreach (var (asset, configure) in UnitSpecs)
         {
             var def = AssetDatabase.LoadAssetAtPath<UnitDefinition>(UnitsFolder + asset + ".asset");
