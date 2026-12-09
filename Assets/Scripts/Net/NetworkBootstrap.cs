@@ -38,7 +38,13 @@ public class NetworkBootstrap : MonoBehaviour
                 QualitySettings.vSyncCount = 0;
                 Time.captureDeltaTime = dt;
                 int seed = Array.IndexOf(a, "-seed");
-                if (seed >= 0 && seed + 1 < a.Length && int.TryParse(a[seed + 1], out int sv)) UnityEngine.Random.InitState(sv);
+                if (seed >= 0 && seed + 1 < a.Length && int.TryParse(a[seed + 1], out int sv))
+                {
+                    // Ardışık tohumlar Unity'de benzer ilk sayılar verir (takım 0 ilk çeker → taraf avantajı): karıştır.
+                    ulong z = (ulong)sv + 0x9E3779B97F4A7C15UL;
+                    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL; z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+                    UnityEngine.Random.InitState((int)(z ^ (z >> 31)));
+                }
             }
             transport.SetConnectionData("127.0.0.1", DefaultPort, "0.0.0.0"); // "-port" argümanı bunu ezer
             nm.StartServer();

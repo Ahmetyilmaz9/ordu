@@ -11,7 +11,13 @@ public class CombatSystem : MonoBehaviour
     [SerializeField] float transitionVulnerability = 1.5f; // formasyon değiştiren bölük daha çok kayıp verir
     [SerializeField] float pursuitMultiplier = 1.5f; // kaçan bölüğü kovalayan daha çok öldürür  // menzilli bölük ancak önündeki bu açıya ateş eder
 
+    // Savaş şansı: her bölüğün yakın dövüş etkinliği birkaç saniyede bir ±meleeFortune aralığında yeniden çekilir.
+    // Rastgelelik olmadan savaş deterministikti: en küçük fark moral çöküşüyle hep aynı tarafa kartopu oluyordu.
+    [SerializeField] float meleeFortune = 0.3f;
+    [SerializeField] float fortuneInterval = 3f;
+
     NetworkManager nm;
+    readonly Dictionary<ulong, (float factor, float until)> fortune = new Dictionary<ulong, (float, float)>();
     readonly Dictionary<(ulong, ulong), float> pendingKills = new Dictionary<(ulong, ulong), float>();
     readonly HashSet<(ulong, ulong)> contacts = new HashSet<(ulong, ulong)>();
     readonly HashSet<(ulong, ulong)> contactsThisFrame = new HashSet<(ulong, ulong)>();
@@ -90,7 +96,7 @@ public class CombatSystem : MonoBehaviour
             if (b.InCombat.Value != inCombat) b.InCombat.Value = inCombat;
             if (b.AliveCount == 0) dead.Add(b);
         }
-        foreach (var b in dead) b.ServerLeaveField();
+        foreach (var b in dead) { fortune.Remove(b.NetworkObjectId); b.ServerLeaveField(); }
         dead.Clear();
     }
 
@@ -133,7 +139,18 @@ public class CombatSystem : MonoBehaviour
                            * (defender.IsRouting ? pursuitMultiplier : 1f)
                            * (defender.Loose.Value ? CombatMath.LooseMeleeTaken : 1f); // açık düzen yakında dağınık
         return CombatMath.MeleeKillsPerSec(fighters, attacker.Definition, defender.Definition) * fatigue * attacker.AuraAttack
-               * CombatMath.SideMultiplier(sideOnDefender, defender.Type.Value) * vulnerable;
+               * CombatMath.SideMultiplier(sideOnDefender, defender.Type.Value) * vulnerable * Fortune(attacker);
+    }
+
+    float Fortune(Battalion b)
+    {
+        ulong id = b.NetworkObjectId;
+        if (!fortune.TryGetValue(id, out var f) || Time.time >= f.until)
+        {
+            f = (1f + Random.Range(-meleeFortune, meleeFortune), Time.time + fortuneInterval);
+            fortune[id] = f;
+        }
+        return f.factor;
     }
 
     // Şarj darbesi = cephedeki asker × hız × chargeImpact. Toparlanmış (geçişte olmayan) bir

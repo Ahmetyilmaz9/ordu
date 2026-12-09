@@ -830,8 +830,11 @@ Bulgular: (1) **Diziliş hatası düzeltildi**: bölükler roster genel sırası
 ön sıranın başına düşüp erken ölüyordu → `ArmyRules.RoleOrder` (piyade, yay, tüfek, süvari, kargı, komutan, topçu).
 (2) Habsburg listesi rol sırasına konuldu (varsayılan ordu sırayla dolar; önceden 2 atıcı, şimdi 3). (3) **Savaş
 deterministik ve kartopu**: piyade–piyade aynası hep tam beraberlik; en küçük fark (kargının şarj karşılama 0,8/0,7
-farkı) düelloyu %70 kayıpsız zafere çevirir → düello tablosu oransal güç ölçmez, ölçüt ordu maçı. İleride yakın dövüşe
-küçük rastgelelik düşünülebilir. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
+farkı) düelloyu %70 kayıpsız zafere çevirir → düello tablosu oransal güç ölçmez, ölçüt ordu maçı. **Savaş şansı
+eklendi:** `CombatSystem.meleeFortune` (±0,3) her bölüğün yakın dövüş etkinliğini `fortuneInterval` (3 sn) aralıkla
+yeniden çeker; aynalar artık yarı yarıya. Test tohumları karıştırılır (`-seed`; ardışık tohumlarla Unity'nin ilk
+sayıları benzerdi → takım 0 ilk çektiği için %70 taraf avantajı çıkmıştı). Şans sonrası varsayılan ordular 120 maçta
+Osmanlı 65 – Habsburg 55; rol eşli ordularda Habsburg 19–1. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
 ordularda (2 piyade, 2 yay, 2 tüfek, süvari, kargı) Habsburg 20–0: kompozisyon değerlerden baskın. Sipahi ordunun en
 verimlisi (asker başına 1,6 öldürme). Habsburg değerleri Osmanlı karşılıklarına yaklaştırıldı (disiplin eşit).
 
