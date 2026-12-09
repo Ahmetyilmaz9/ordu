@@ -792,6 +792,15 @@ klip ayrıntısı: `Docs/Teslim/Milletler_NOTLAR.md`. Bilinen: (1) Mixamo kliple
 okuyor (arbalet doldurma 4,9 yerine 6,1 sn) — bağlarken hız ×1,25 ya da yeniden dışa aktarma; (2) uzun yay **sol elde**
 (`_SagEl` yedek klipleri var); (3) bayrak amblemindeki fildişi 0,90 — boyama eşiği ≥ 0,95 olmalı.
 
+**Millet piyadeleri geldi (2026-12-09, 5. parti, projede, henüz bağlanmadı).** 12 model `Art/Models/<Millet>_<Birim>/`
+(Osmanli_Azap; Habsburg_Landsknecht, _Doppelsoldner, _Arbaletci, _IspanyolArkebuzcu; Fransa_Aventurier,
+_IsvicreliKargili, _Arbaletci, _GaskonArkebuzcu; Ingiltere_Billman, _Kargili, _UzunYayOkcusu): animasyonsuz mesh +
+Mixamo iskelet (24 kemik + `headfront`), A-pose, boy 1,70, renk + `_TeamMask` 2048. Üçgen ~3.000; Gaskon 8.192 ve Tudor
+okçu 5.874 bütçe üstü, oyunda ölçülüp gerekirse sadeleştirilecek. Temel klipler `Art/Animations/Klipler_Temel.fbx`
+(Ref_Rig → Idle, Walk, Run döngülü, Die; `Ordu/Modeller/Temel Klipleri Ayarla`, 30 fps doğru okunuyor). Saldırı klipleri
+birim başına NOTLAR'daki tabloda. Süvari modelleri yok (Blender'da yapılacak). Bilinen: gri miğferli 5 birim uzaktan
+benziyor (metal, takım rengi almaz); Doppelsöldner çenesinde hafif renklenme.
+
 **Model boru hattı:** Tüm modeller Mixamo iskeletli, kemik adları aynı → **animasyon klipleri fraksiyonlar
 arasında paylaşılır**; yeni fraksiyon için sadece mesh + silah gerekir. `VatBaker`'a birim başına
 "klip kaynağı" (başka bir modelin FBX'i) eklenecek. Rol başına bir klip seti hazırlanır (kargı saldırısı,
