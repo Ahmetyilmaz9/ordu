@@ -24,6 +24,19 @@ public static class ModelImport
         { "Kneeling_Reload", ("Reload", false) },
     };
 
+    // Millet piyadelerinin ortak temel klipleri (referans Ref_Rig, bütün Mixamo modelleriyle paylaşılır)
+    const string TemelPath = "Assets/Art/Animations/Klipler_Temel.fbx";
+    static readonly Dictionary<string, (string name, bool loop)> TemelClips = new()
+    {
+        { "Idle", ("Idle", true) },
+        { "Walking", ("Walk", true) },
+        { "Running", ("Run", true) },
+        { "Dying", ("Die", false) },
+    };
+
+    [MenuItem("Ordu/Modeller/Temel Klipleri Ayarla")]
+    public static void SetupTemel() => Setup(TemelPath, TemelClips);
+
     [MenuItem("Ordu/Modeller/Tüfekli Klip Adlarını Ayarla")]
     public static void SetupMusketeer() => Setup(MusketeerPath, MusketeerClips);
 

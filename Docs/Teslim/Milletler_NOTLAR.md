@@ -256,3 +256,68 @@ Kalça teber saldırısında en fazla 5 cm, yay atışında 2 cm oynuyor (eğilm
 - Habsburg birim modelleri gelince onların işleri (ağır süvari: at + binici `Cavalry_Rig`'e bağlanacak).
 - Fransa ve İngiltere birimleri (modeller gelince).
 - *(sonra)* Atlı okçu klibi.
+
+---
+
+# 5. parti: 12 piyade modeli + temel klipler
+
+Ahmet'in 13 Meshy/Mixamo modeli temizlendi; İngiliz kargılının iki sürümünden **`english_pikeman_3k`** seçildi
+(diğeri billman'la neredeyse aynı görünüyor). Süvari modelleri henüz gelmediği için bu partide yok.
+
+## Modeller: `Assets/Art/Models/<Millet>_<Birim>/`
+Her klasörde `<Ad>.fbx` (animasyonsuz, mesh + iskelet, A-pose), `<Ad>.png` (renk, 2048) ve `<Ad>_TeamMask.png` (2048) var.
+- Forward -Z / Up Y, kök dönüşü 0, ölçek 1, ayak z=0, yüz -Y.
+- Tek malzeme; nesneler `<Ad>_Rig` ve `<Ad>_Mesh`.
+- **Kemik adlarına dokunulmadı** (24 Mixamo kemiği, `HeadTop_End` dahil; leaf bone eklenmedi).
+- Geri yükleme kontrolü yapıldı: 12 modelin hepsinde dönüş 0, ölçek 1, 24 kemik, boy 1,70 m.
+
+| Model | Kaynak | Üçgen | Boy | Saldırı klibi |
+|---|---|---|---|---|
+| `Osmanli_Azap` | azap | 3.000 | 1,70 | oyunun kılıç/kargı klibi |
+| `Habsburg_Landsknecht` | landsknecht | 3.000 | 1,70 | kılıç / kargı (oyundaki) |
+| `Habsburg_Doppelsoldner` | doppelsoldner | 3.000 | 1,70 | `Klipler_IkiElliKilic` |
+| `Habsburg_Arbaletci` | hb crossbow | 3.000 | 1,70 | `Klipler_Arbalet` |
+| `Habsburg_IspanyolArkebuzcu` | arquebusier | 3.000 | 1,70 | oyunun tüfek nişan/ateş klibi |
+| `Fransa_Aventurier` | aventurier | 3.000 | 1,70 | kılıç (oyundaki) |
+| `Fransa_IsvicreliKargili` | swiss_pikeman | 3.207 | 1,70 | kargı (oyundaki) |
+| `Fransa_Arbaletci` | fr crossbow | 3.137 | 1,70 | `Klipler_Arbalet` |
+| `Fransa_GaskonArkebuzcu` | gascon | **8.192** | 1,70 | tüfek (oyundaki) |
+| `Ingiltere_Billman` | billman | 3.000 | 1,70 | `Klipler_Teber` |
+| `Ingiltere_Kargili` | english_pikeman_3k | 3.000 | 1,70 | kargı (oyundaki) |
+| `Ingiltere_UzunYayOkcusu` | tudor archer | **5.874** | 1,70 | `Klipler_UzunYay` |
+
+- Boy dokümandaki ≈1,75 değil **1,70 m**; hepsi aynı ve Topçu ile aynı boyda (`Onizleme_Milletler_Dizi.png`). Değiştirmedim.
+- Gaskon ve Tudor okçu bütçe üstünde; doküman gereği şimdilik olduğu gibi bırakıldı.
+
+## Takım maskesi ve renk dokusu
+- Maske: kumaş **beyaz**; ten, metal, deri, ahşap ve saç **siyah**.
+  - Metallic haritası, renk kuralları ve kemik ağırlığından çıkan baş/el bölgeleri birlikte kullanıldı; model başına elle düzeltildi.
+  - Azap'ın kırmızı kaftanı ve Landsknecht'in kırmızı-beyaz beresi beyaz.
+- **Renk dokusunda doygun kırmızı/mavi kumaş krem renge çevrildi** (parlaklık korundu). Takım rengini oyun versin, iki renk çakışmasın diye.
+- Dokular 4096'dan **2048**'e indirildi. Yalnızca renk dokusu teslim edildi; normal, roughness ve metallic haritaları kullanılmadı.
+- Yırtmaçlı kumaşlardaki gri şeritler gri kaldı (takım renginde iki tonlu görünüyor, bilerek).
+- Bilinen küçük kusur: Doppelsöldner'in çenesinde (sakal/kırma yaka) hafif renklenme var.
+- Dokümandaki gri miğfer sorunu duruyor: billman, kargılı, aventurier ve iki arbaletçi uzaktan birbirine benziyor.
+  Miğferler metal olduğu için takım rengi almıyor; ayırt etmek için model veya miğfer değişikliği gerekir.
+
+## Temel klipler: `Assets/Art/Animations/Klipler_Temel.fbx`
+Referans model Landsknecht (`Ref_Rig` / `Ref_Mesh`, dokusuz). Kemikler bütün modellerle aynı, klipler doğrudan paylaşılabilir.
+
+| Klip | Kare (30 fps) | Kaynak | Notlar |
+|---|---|---|---|
+| `Idle` | 61 | Azap `Idle_9` | Landsknecht'e aktarıldı |
+| `Walking` | 32 | Landsknecht'in kendi klibi | yerinde (kalça kayması 3 cm) |
+| `Running` | 20 | Landsknecht'in kendi klibi | yerinde (3 cm) |
+| `Dying` | 90 | Azap `Dead` | Landsknecht'e aktarıldı; düşerken kalça 36 cm yer değiştiriyor (son kare yerde) |
+
+- Idle ve Dying kliplerinde **mutlak yerel dönüşler** korundu. Modellerin dinlenme kol açısı farklı (6°–51°), bu sayede bozulmuyor.
+- Saldırı klipleri yukarıdaki tabloda. Oyunda zaten kılıç, kargı, tüfek ve yay klipleri var; yeniler önceki partilerde gönderildi.
+- Azap'ın ek kılıç klipleri (`Left_Slash`, `Sword_Shout`, `Triple_Combo_Attack`) dahil edilmedi; istenirse aynı yolla eklenebilir.
+- Unity'de denenmedi.
+
+### Önizleme
+- `Onizleme_Milletler_Dizi.png`:
+  - en solda Topçu, sonra 12 model;
+  - üst sıra kendi dokusuyla, alt sıra kırmızı/mavi takım rengiyle.
+- `Onizleme_Milletler_Maske.png`: maske tablosu.
+- `Onizleme_Klip_Idle|Walking|Running|Dying.mp4` ve `_Tablo.png`.
