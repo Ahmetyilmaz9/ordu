@@ -23,6 +23,8 @@ public static class VatBaker
         public float length, grip;
         public Vector3 along, face, offset; // offset: tutma noktasından kayma (dünya, m)
         public string refClip; public float refTime; // yön bu pozda verilir (boşsa dinlenme pozu)
+        public string toward;                        // doluysa uzun eksen el kemiğinden bu kemiğe (iki elle tutulan silah)
+        public bool hand; public Vector3 handPos, handTip, handPalm; // el kemiğinin yerel uzayında sabit bağlama (yardımcının tablosu)
     }
 
     struct Unit
@@ -34,7 +36,21 @@ public static class VatBaker
     }
 
     static Weapon W(string name, string bone, float length, float grip, Vector3 along, Vector3 face, Vector3 offset = default) =>
-        new Weapon { fbx = name.Contains("/") ? $"{ModelsDir}{name}.fbx" : $"{ModelsDir}Weapons/{name}/{name}.fbx", bone = bone, length = length, grip = grip, along = along, face = face, offset = offset };
+        new Weapon { fbx = name.EndsWith(".prefab") ? ModelsDir + name : name.Contains("/") ? $"{ModelsDir}{name}.fbx" : $"{ModelsDir}Weapons/{name}/{name}.fbx", bone = bone, length = length, grip = grip, along = along, face = face, offset = offset };
+
+    // Yardımcının silahları (origin = sağ elin tuttuğu nokta) için sağ el bağlaması: Docs/Teslim/Milletler_NOTLAR.md
+    // "Silahı ele bağlama" tablosu, Blender ekseninden Unity'ye çevrilmiş (x işareti döner).
+    static Weapon HandW(string name, float length) => new Weapon
+    {
+        fbx = $"{ModelsDir}Weapons/{name}/{name}.fbx", bone = "mixamorig:RightHand", length = length, grip = -1f, hand = true,
+        handPos = new Vector3(0.0297f, 0.0650f, 0.0039f),
+        handTip = new Vector3(-0.1297f, 0f, 0.9916f),
+        handPalm = new Vector3(0.9916f, 0f, 0.1297f),
+    };
+
+    // İki elle tutulan silah: uzun eksen sağ elden sol ele (verilen pozda), origin sağ elde.
+    static Weapon TwoHandW(string name, float length, float grip, string clip, float t, Vector3 face) =>
+        Ref(new Weapon { fbx = name.EndsWith(".prefab") ? ModelsDir + name : $"{ModelsDir}Weapons/{name}/{name}.fbx", bone = "mixamorig:RightHand", length = length, grip = grip, face = face, toward = "mixamorig:LeftHand" }, clip, t);
 
     static Weapon Ref(Weapon w, string clip, float t) { w.refClip = clip; w.refTime = t; return w; }
 
@@ -46,6 +62,8 @@ public static class VatBaker
 
     // Teslim edilen tek dokulu modeller: her materyale aynı doku (yanında _TeamMask.png).
     static Dictionary<string, string> Tex(string pathNoExt) => new() { { "*", ModelsDir + pathNoExt + ".png" } };
+
+    static IEnumerable<Unit> All => Units.Concat(HabsburgUnits);
 
     static readonly Unit[] Units =
     {
@@ -102,6 +120,52 @@ public static class VatBaker
         },
     };
 
+    const string IkiElli = "Animations/Klipler_IkiElliKilic.fbx>", Arbalet = "Animations/Klipler_Arbalet.fbx>";
+    const string SoldierClip = "Models/Soldier/Soldier.fbx>", MusketClip = "Models/Musketeer/Musketeer.fbx>";
+    const string ArkebuzPrefab = "Weapons/Arkebuz_Gecici/Arkebuz_Gecici.prefab";
+
+    // Habsburg (v2). Temel klipler ortak; rol klipleri yardımcının setlerinden; arkebüzcü tüfeklinin kliplerini kullanır.
+    static readonly Unit[] HabsburgUnits =
+    {
+        new Unit
+        {
+            asset = "Habsburg_Landsknecht", model = "Habsburg_Landsknecht/Habsburg_Landsknecht.fbx",
+            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", SoldierClip + "Attack"), ("Die", Temel + "Die") },
+            weapons = new[] { W("Katzbalger", "mixamorig:RightHand", 0.83f, 0.12f, Vector3.forward, Vector3.right) },
+            textures = Tex("Habsburg_Landsknecht/Habsburg_Landsknecht"),
+        },
+        new Unit
+        {
+            asset = "Habsburg_LandsknechtKargili", model = "Habsburg_Landsknecht/Habsburg_Landsknecht.fbx",
+            clips = new[] { ("Idle", UltraClip + "Combat_Stance"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"), ("Die", Temel + "Die") },
+            weapons = new[] { Ref(W("Kargi_Uzun", "mixamorig:RightHand", 5.0f, 0.32f, Vector3.up, Vector3.right), UltraClip + "Combat_Stance", 0.5f) },
+            textures = Tex("Habsburg_Landsknecht/Habsburg_Landsknecht"),
+        },
+        new Unit
+        {
+            asset = "Habsburg_Doppelsoldner", model = "Habsburg_Doppelsoldner/Habsburg_Doppelsoldner.fbx",
+            clips = new[] { ("Idle", IkiElli + "TwoHand_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", IkiElli + "TwoHand_Attack"), ("Die", Temel + "Die") },
+            weapons = new[] { HandW("Zweihander", 1.71f) },
+            textures = Tex("Habsburg_Doppelsoldner/Habsburg_Doppelsoldner"),
+        },
+        new Unit
+        {
+            asset = "Habsburg_Arbaletci", model = "Habsburg_Arbaletci/Habsburg_Arbaletci.fbx",
+            clips = new[] { ("Idle", Arbalet + "Crossbow_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"),
+                            ("Fire", Arbalet + "Crossbow_Aim_Fire"), ("Reload", Arbalet + "Crossbow_Reload"), ("Die", Temel + "Die") },
+            weapons = new[] { HandW("Arbalet", 1.04f) },
+            textures = Tex("Habsburg_Arbaletci/Habsburg_Arbaletci"),
+        },
+        new Unit
+        {
+            asset = "Habsburg_IspanyolArkebuzcu", model = "Habsburg_IspanyolArkebuzcu/Habsburg_IspanyolArkebuzcu.fbx",
+            clips = new[] { ("Idle", MusketClip + "Idle"), ("Walk", MusketClip + "Walk"), ("Run", MusketClip + "Run"), ("Attack", MusketClip + "Attack"),
+                            ("Fire", MusketClip + "Fire"), ("Die", Temel + "Die") },
+            weapons = new[] { TwoHandW(ArkebuzPrefab, 1.3f, -1f, MusketClip + "Fire", 0.3f, Vector3.up) },
+            textures = Tex("Habsburg_IspanyolArkebuzcu/Habsburg_IspanyolArkebuzcu"),
+        },
+    };
+
     // Top modeli: bataryanın istemci görseli (UnitDefinition.gunPrefab).
     static readonly (string unit, string model)[] Guns = { ("Topcu", "Top/Top.fbx") };
 
@@ -109,9 +173,11 @@ public static class VatBaker
     public static void BakeAll()
     {
         ModelImport.SetupMusketeer();
+        ModelImport.SetupTemel();
+        EnsureArkebuz();
         PrepareTextures();
         Directory.CreateDirectory(OutDir);
-        foreach (var u in Units) Bake(u);
+        foreach (var u in All) Bake(u);
         AssetDatabase.SaveAssets();
         LinkShared();
         GenerateLods();
@@ -140,7 +206,7 @@ public static class VatBaker
     }
 
     // Kendi modeli olmayan birimler başka birimin VAT'ını kullanır (komutan = sipahi modeli, büyük bayrakla ayrışır).
-    static readonly (string unit, string vatOf)[] Shared = { ("Komutan", "Sipahi") };
+    static readonly (string unit, string vatOf)[] Shared = { ("Komutan", "Sipahi"), ("Habsburg_AgirSuvari", "Sipahi") }; // shortcut: ağır süvari modeli yok
 
     public static void LinkShared()
     {
@@ -165,11 +231,11 @@ public static class VatBaker
     // Gömülü dokuları model klasörüne çıkar; materyaller onlara bağlansın.
     static void PrepareTextures()
     {
-        foreach (var path in Units.Select(u => ModelsDir + u.model).Concat(Guns.Select(g => ModelsDir + g.model)).Distinct())
+        foreach (var path in All.Select(u => ModelsDir + u.model).Concat(Guns.Select(g => ModelsDir + g.model)).Distinct())
         {
             var imp = (ModelImporter)AssetImporter.GetAtPath(path);
             string dir = Path.GetDirectoryName(path).Replace('\\', '/') + "/Textures";
-            bool ownTextures = Units.Any(u => ModelsDir + u.model == path && u.textures != null && u.textures.ContainsKey("*"));
+            bool ownTextures = All.Any(u => ModelsDir + u.model == path && u.textures != null && u.textures.ContainsKey("*"));
             if (!ownTextures && (!Directory.Exists(dir) || !Directory.GetFiles(dir, "*.png").Any()))
             {
                 Directory.CreateDirectory(dir);
@@ -393,8 +459,22 @@ public static class VatBaker
         if (w.bone.EndsWith("ForeArm") && child != null) grip = Vector3.Lerp(bone.position, child.position, 0.6f);
         grip += w.offset;
 
-        var rot = Quaternion.LookRotation(w.face, w.along);
+        Vector3 along = w.along, face = w.face;
+        if (w.hand)
+        {
+            grip = bone.position + bone.rotation * w.handPos;
+            along = bone.rotation * w.handTip;
+            face = bone.rotation * w.handPalm;
+        }
+        else if (w.toward != null)
+        {
+            var other = inst.GetComponentsInChildren<Transform>().First(t => t.name == w.toward);
+            along = (other.position - bone.position).normalized;
+        }
+        var rot = Quaternion.LookRotation(Vector3.ProjectOnPlane(face, along), along);
+        // grip < 0: silahın kendi origin'i tutma noktası (yardımcının silahları ve geçici arkebüz)
         Vector3 gripMesh = b.center; gripMesh[L] = Mathf.Lerp(b.min[L], b.max[L], w.grip);
+        if (w.grip < 0f) gripMesh = Vector3.zero;
         Vector3 gripLocal = meshRot * gripMesh * scale;
         // mesh objesinin kendi dönüşü/ölçeği (FBX ayarı) olabilir: düzeltilmiş kök kur
         var root = new GameObject(go.name + "_Root").transform;
@@ -409,13 +489,57 @@ public static class VatBaker
         return new Follower { root = root, bone = bone, pos = inv * (root.position - bone.position), rot = inv * root.rotation };
     }
 
+    // shortcut: İspanyol arkebüzcünün tüfeği. Eski tüfek tüfeklinin gövdesine gömülü, ayrı silah yok; yardımcı
+    // gerçek arkebüzü yapana kadar kodla kurulan basit model: dipçik (ahşap) + namlu (demir). Origin sağ elin yeri,
+    // namlu +Y. Yardımcıya iş: Weapons/Arkebuz/Arkebuz.fbx (dikey, origin tetik/kabza).
+    static void EnsureArkebuz()
+    {
+        string path = ModelsDir + ArkebuzPrefab;
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null) return;
+        string dir = Path.GetDirectoryName(path).Replace('\\', '/');
+        Directory.CreateDirectory(dir);
+        AssetDatabase.Refresh();
+
+        Mesh Box(Vector3 center, Vector3 size)
+        {
+            var temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var m = Object.Instantiate(temp.GetComponent<MeshFilter>().sharedMesh);
+            Object.DestroyImmediate(temp);
+            var v = m.vertices;
+            for (int i = 0; i < v.Length; i++) v[i] = center + Vector3.Scale(v[i], size);
+            m.vertices = v; m.RecalculateBounds();
+            return m;
+        }
+        var stock = Box(new Vector3(0f, -0.05f, -0.02f), new Vector3(0.05f, 0.55f, 0.11f)); // dipçik + kundak (el ortada)
+        var barrel = Box(new Vector3(0f, 0.6f, 0f), new Vector3(0.035f, 1.0f, 0.035f));    // namlu
+        var mesh = new Mesh { name = "Arkebuz_Gecici" };
+        mesh.CombineMeshes(new[] { new CombineInstance { mesh = stock }, new CombineInstance { mesh = barrel } }, false, false);
+        mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        AssetDatabase.CreateAsset(mesh, dir + "/Arkebuz_Gecici_Mesh.asset");
+
+        Material Mat(string name, Color c)
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+            m.SetColor("_BaseColor", c);
+            AssetDatabase.CreateAsset(m, $"{dir}/{name}.mat");
+            return m;
+        }
+        var go = new GameObject("Arkebuz_Gecici");
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>().sharedMaterials = new[] { Mat("Arkebuz_Ahsap", new Color(0.36f, 0.22f, 0.12f)), Mat("Arkebuz_Demir", new Color(0.18f, 0.18f, 0.2f)) };
+        PrefabUtility.SaveAsPrefabAsset(go, path);
+        Object.DestroyImmediate(go);
+        AssetDatabase.SaveAssets();
+    }
+
     // Kontrol için: silahlı modelin birkaç karesini PNG'ye çek.
     public static void Preview()
     {
         string outDir = System.Environment.GetEnvironmentVariable("PROBE_OUT");
         string only = System.Environment.GetEnvironmentVariable("PROBE_UNITS"); // virgüllü birim listesi (boş = hepsi)
         PrepareTextures();
-        foreach (var u in Units.Where(x => string.IsNullOrEmpty(only) || only.Split(',').Contains(x.asset)))
+        EnsureArkebuz();
+        foreach (var u in All.Where(x => string.IsNullOrEmpty(only) || only.Split(',').Contains(x.asset)))
         {
             string path = ModelsDir + u.model;
             var inst = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));

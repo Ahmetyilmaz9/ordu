@@ -1,53 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!21 &-5877383448456428882
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Sipahi_Rider_Mat
-  m_Shader: {fileID: 4800000, guid: 3f2388d910e26a545a2bfef4f361d1ea, type: 3}
-  m_Parent: {fileID: 0}
-  m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 1
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_LockedProperties: 
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs:
-    - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: ec04de357cb1c214f955760f4a099e8a, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _NrmTex:
-        m_Texture: {fileID: -4259600821055978878}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _PosTex:
-        m_Texture: {fileID: 8506075336712442458}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _TeamMask:
-        m_Texture: {fileID: 2800000, guid: 57f16e4af50c5b94d9fa2a56bb7a04f3, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    m_Ints: []
-    m_Floats:
-    - _TeamTint: 1
-    m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
-  m_BuildTextureStacks: []
-  m_AllowLocking: 1
---- !u!28 &-4259600821055978878
+--- !u!28 &-6921720937308324738
 Texture2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -93,56 +46,14 @@ Texture2D:
     offset: 0
     size: 0
     path: 
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ab55ee3220356cd41882e40289632fb9, type: 3}
-  m_Name: Sipahi_VAT
-  m_EditorClassIdentifier: Assembly-CSharp::VatModel
-  mesh: {fileID: 8343555742559659830}
-  materials:
-  - {fileID: 972299042544622461}
-  - {fileID: -5877383448456428882}
-  - {fileID: 5199085643272891955}
-  - {fileID: 1447788424014346450}
-  positions: {fileID: 8506075336712442458}
-  normals: {fileID: -4259600821055978878}
-  fps: 20
-  clips:
-  - name: Idle
-    start: 0
-    frames: 33
-    loop: 1
-  - name: Walk
-    start: 33
-    frames: 27
-    loop: 1
-  - name: Run
-    start: 60
-    frames: 13
-    loop: 1
-  - name: Attack
-    start: 73
-    frames: 40
-    loop: 1
-  - name: Die
-    start: 113
-    frames: 51
-    loop: 0
---- !u!21 &972299042544622461
+--- !u!21 &-5959245289444321548
 Material:
   serializedVersion: 8
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Sipahi_Horse_Mat
+  m_Name: Sipahi_Rider_Mat
   m_Shader: {fileID: 4800000, guid: 3f2388d910e26a545a2bfef4f361d1ea, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -159,19 +70,19 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: cc4fa31afe9e4244fac0480bf1335f79, type: 3}
+        m_Texture: {fileID: 2800000, guid: ec04de357cb1c214f955760f4a099e8a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NrmTex:
-        m_Texture: {fileID: -4259600821055978878}
+        m_Texture: {fileID: -6921720937308324738}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _PosTex:
-        m_Texture: {fileID: 8506075336712442458}
+        m_Texture: {fileID: 2923998448179827288}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _TeamMask:
-        m_Texture: {fileID: 2800000, guid: bb103fbbd2e5b2743b5fc99c8981322b, type: 3}
+        m_Texture: {fileID: 2800000, guid: 57f16e4af50c5b94d9fa2a56bb7a04f3, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -182,7 +93,7 @@ Material:
     - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!21 &1447788424014346450
+--- !u!21 &-4499177083178272574
 Material:
   serializedVersion: 8
   m_ObjectHideFlags: 0
@@ -210,11 +121,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NrmTex:
-        m_Texture: {fileID: -4259600821055978878}
+        m_Texture: {fileID: -6921720937308324738}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _PosTex:
-        m_Texture: {fileID: 8506075336712442458}
+        m_Texture: {fileID: 2923998448179827288}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _TeamMask:
@@ -229,7 +140,7 @@ Material:
     - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!21 &5199085643272891955
+--- !u!21 &-4214169428187038098
 Material:
   serializedVersion: 8
   m_ObjectHideFlags: 0
@@ -257,11 +168,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NrmTex:
-        m_Texture: {fileID: -4259600821055978878}
+        m_Texture: {fileID: -6921720937308324738}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _PosTex:
-        m_Texture: {fileID: 8506075336712442458}
+        m_Texture: {fileID: 2923998448179827288}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _TeamMask:
@@ -276,7 +187,7 @@ Material:
     - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!43 &8343555742559659830
+--- !u!43 &-2552400203401167587
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -535,7 +446,49 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 36
         m_IndexCount: 0
---- !u!28 &8506075336712442458
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab55ee3220356cd41882e40289632fb9, type: 3}
+  m_Name: Sipahi_VAT
+  m_EditorClassIdentifier: Assembly-CSharp::VatModel
+  mesh: {fileID: -2552400203401167587}
+  materials:
+  - {fileID: 7236068266829469080}
+  - {fileID: -5959245289444321548}
+  - {fileID: -4214169428187038098}
+  - {fileID: -4499177083178272574}
+  positions: {fileID: 2923998448179827288}
+  normals: {fileID: -6921720937308324738}
+  fps: 20
+  clips:
+  - name: Idle
+    start: 0
+    frames: 33
+    loop: 1
+  - name: Walk
+    start: 33
+    frames: 27
+    loop: 1
+  - name: Run
+    start: 60
+    frames: 13
+    loop: 1
+  - name: Attack
+    start: 73
+    frames: 40
+    loop: 1
+  - name: Die
+    start: 113
+    frames: 51
+    loop: 0
+--- !u!28 &2923998448179827288
 Texture2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -581,3 +534,50 @@ Texture2D:
     offset: 0
     size: 0
     path: 
+--- !u!21 &7236068266829469080
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Sipahi_Horse_Mat
+  m_Shader: {fileID: 4800000, guid: 3f2388d910e26a545a2bfef4f361d1ea, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: cc4fa31afe9e4244fac0480bf1335f79, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NrmTex:
+        m_Texture: {fileID: -6921720937308324738}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PosTex:
+        m_Texture: {fileID: 2923998448179827288}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TeamMask:
+        m_Texture: {fileID: 2800000, guid: bb103fbbd2e5b2743b5fc99c8981322b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _TeamTint: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

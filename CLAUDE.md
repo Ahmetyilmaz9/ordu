@@ -802,6 +802,21 @@ birim başına NOTLAR'daki tabloda. Süvari modelleri yok (Blender'da yapılacak
 benziyor (metal, takım rengi almaz); Doppelsöldner çenesinde hafif renklenme.
 **Osmanlı bağlandı (2026-12-09, build'de test edildi):** piyade (`Test_Piyade`) = Azap + kılıç/kalkan, kargılı = Azap +
 `Mizrak_Kisa` (3 m). Okçu, tüfekli, sipahi, topçu eski modelleriyle. Bot maçında görüldü, FPS ~270–410.
+**Millet seçimi + Habsburg: yapıldı (2026-12-09, build'de test edildi).** `FactionDefinition` (Data/Factions/<id>.asset:
+id, ad, birim listesi) → `UnitRoster.factions`. Ağda bölük yine düz `roster.units` indeksini taşır (`roster.ToGlobal`);
+ortak birimler (komutan, topçu) iki millette de aynı tanım. Ordu kurma panelinin üstünde millet seçimi; istemci
+`SubmitArmyRpc(millet, sayılar)`, sunucu milletin limitleriyle doğrular. Bot rastgele millet seçer (sunucu
+`-botfaction <id>`); test için istemci `-faction <id>` milleti seçip varsayılan orduyu hemen gönderir. Millet
+listeleri ve Habsburg değerleri `OrduMenu.FactionSpecs` / `UnitSpecs` (yeni birim: **Ordu → Denge → Eksik Birimleri
+Roster'a Ekle**, sonra VAT Pişir). Habsburg: Landsknecht (Katzbalger), Landsknecht kargılı (`Kargi_Uzun` 5 m, kargı
+0,8), arbaletçi (yardımcının klipleri: duruş/atış/doldurma), İspanyol arkebüzcü (tüfeklinin klipleri), ağır süvari,
+Doppelsöldner (iki elli kılıç klipleri, en fazla 1), komutan, topçu. VatBaker: `HandW` yardımcının el bağlama
+tablosuyla (Blender → Unity x işareti döner; arbalet ve zweihänder önizlemede doğru), `TwoHandW` uzun ekseni sağ
+elden sol ele. Bot maçı Habsburg (istemci) – Osmanlı (bot): hatasız, FPS 270–740. Kestirmeler: **ağır süvari sipahi
+modeli** (model yok); **arkebüz geçici** (kodla kurulan kutu tüfek, `Weapons/Arkebuz_Gecici`; gerçeği yardımcıdan);
+arkebüz duruşta namlusu yere bakıyor (silah atış pozuna göre sabit); Habsburg komutan/topçu Osmanlı modeliyle;
+"Doppelsöldner kargı hattını kırar" henüz yok (sadece yüksek saldırı + zırh delme); değerler dengelenmedi (ilk maçta
+Habsburg komutanı erken düştü, Landsknecht kaçtı — bot testi gerek).
 
 **Model boru hattı:** Tüm modeller Mixamo iskeletli, kemik adları aynı → **animasyon klipleri fraksiyonlar
 arasında paylaşılır**; yeni fraksiyon için sadece mesh + silah gerekir. **Yapıldı (2026-12-09):** `VatBaker` klip

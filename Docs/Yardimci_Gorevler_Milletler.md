@@ -66,6 +66,16 @@ ancak silah ayırt ettirecek, o yüzden silahlar belirgin olsun.
   **mızrak şarjı** klibi gerekiyor (Görev 0).
 - Kumaş ve at örtüsü takım maskesinde beyaz olsun.
 
+### Oyuna bağlananlar ve yeni ihtiyaçlar (9 Aralık 2026)
+
+Osmanlı ve Habsburg piyadeleri oyunda. Arbalet ve iki elli kılıç klipleri, el bağlama tablosuyla birlikte doğru
+çalışıyor. Şunlar eksik:
+- **Arkebüz (tüfek) silahı:** `Weapons/Arkebuz/Arkebuz.fbx`. Kurallar diğer silahlarla aynı: dikey, uç (namlu) +Z,
+  origin sağ elin tuttuğu yer (tetik/kabza), ~1,3 m, ~300 üçgen. Şu an oyunda kodla yapılmış geçici bir kutu tüfek var.
+  İspanyol, Gaskon ve İngiliz arkebüzcüleri bunu kullanacak.
+- **Habsburg ağır süvarisi** (at + binici, `Cavalry_Rig`): şimdilik sipahi modeli kullanılıyor.
+- *(sonra)* Habsburg komutanı ve topçu neferi (Landsknecht gövdesi): şimdilik Osmanlı modelleri kullanılıyor.
+
 ### Her teslimde
 
 - Takım maskesini elle boya (`<Ad>_TeamMask.png`). Kumaş beyaz; ten, metal, deri ve ahşap siyah.

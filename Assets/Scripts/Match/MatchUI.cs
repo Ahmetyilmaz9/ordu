@@ -7,6 +7,8 @@ public class MatchUI : MonoBehaviour
 {
     MatchManager match;
     byte[] counts;
+    int faction = -1;
+    bool autoSubmitted;
     LineRenderer zone;
     GUIStyle center;
 
@@ -102,16 +104,44 @@ public class MatchUI : MonoBehaviour
         GUI.color = Color.white;
     }
 
+    // Test: istemci "-faction <id>" ile açılırsa o milleti seçer ve varsayılan orduyu hemen gönderir.
+    static string ArgFaction()
+    {
+        var args = System.Environment.GetCommandLineArgs();
+        int a = System.Array.IndexOf(args, "-faction");
+        return a >= 0 && a + 1 < args.Length ? args[a + 1] : null;
+    }
+
     void ArmyPanel()
     {
-        var units = match.Roster.units;
-        int[] max = match.MaxSlots(), min = match.MinSlots();
+        var roster = match.Roster;
+        if (faction < 0)
+        {
+            faction = 0;
+            string arg = ArgFaction();
+            for (int f = 0; arg != null && roster.factions != null && f < roster.factions.Length; f++)
+                if (roster.factions[f].factionId == arg) faction = f;
+        }
+        var units = roster.UnitsOf(faction);
+        int[] max = match.MaxSlots(faction), min = match.MinSlots(faction);
         counts ??= ArmyRules.Default(max, min);
+        if (!autoSubmitted && ArgFaction() != null)
+        {
+            autoSubmitted = true;
+            match.SubmitArmyRpc((byte)faction, counts);
+        }
 
         int total = 0;
         foreach (byte c in counts) total += c;
 
-        GUILayout.BeginArea(new Rect(20f, 80f, 340f, 60f + units.Length * 30f), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(20f, 80f, 340f, 90f + units.Length * 30f), GUI.skin.box);
+        if (roster.FactionCount > 1)
+        {
+            var names = new string[roster.FactionCount];
+            for (int f = 0; f < names.Length; f++) names[f] = roster.FactionName(f);
+            int picked = GUILayout.Toolbar(faction, names);
+            if (picked != faction) { faction = picked; counts = null; GUILayout.EndArea(); return; } // yeni millet: varsayılan ordu
+        }
         GUILayout.Label($"Slot: {total}/{ArmyRules.Slots}");
         for (int i = 0; i < units.Length; i++)
         {
@@ -123,7 +153,7 @@ public class MatchUI : MonoBehaviour
             GUILayout.EndHorizontal();
         }
         GUI.enabled = ArmyRules.IsValid(counts, max, min);
-        if (GUILayout.Button("Hazır")) match.SubmitArmyRpc(counts);
+        if (GUILayout.Button("Hazır")) match.SubmitArmyRpc((byte)faction, counts);
         GUI.enabled = true;
         GUILayout.EndArea();
     }

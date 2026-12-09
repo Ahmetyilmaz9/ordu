@@ -1,6 +1,53 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!43 &-6567599118396991793
+--- !u!21 &-8106507464515914190
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Okcu_BakedMaterial
+  m_Shader: {fileID: 4800000, guid: 3f2388d910e26a545a2bfef4f361d1ea, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 7b21772af2ba4344e8b9d535e33b82da, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NrmTex:
+        m_Texture: {fileID: 2543734603114850977}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PosTex:
+        m_Texture: {fileID: 4570687833720978323}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TeamMask:
+        m_Texture: {fileID: 2800000, guid: 9d173d0886d20d44590a90d3af87502e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _TeamTint: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!43 &-7417878054399602370
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -211,7 +258,98 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 1800
         m_IndexCount: 0
---- !u!28 &-5833947275046602584
+--- !u!21 &-4725922548878131708
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Okcu_Material.001
+  m_Shader: {fileID: 4800000, guid: 3f2388d910e26a545a2bfef4f361d1ea, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: b3bdca724c16bd54db9d8350b9b74210, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NrmTex:
+        m_Texture: {fileID: 2543734603114850977}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PosTex:
+        m_Texture: {fileID: 4570687833720978323}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TeamMask:
+        m_Texture: {fileID: 2800000, guid: d28ec6623af023642877781967a9ae6c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _TeamTint: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab55ee3220356cd41882e40289632fb9, type: 3}
+  m_Name: Okcu_VAT
+  m_EditorClassIdentifier: Assembly-CSharp::VatModel
+  mesh: {fileID: -7417878054399602370}
+  materials:
+  - {fileID: -8106507464515914190}
+  - {fileID: -4725922548878131708}
+  positions: {fileID: 4570687833720978323}
+  normals: {fileID: 2543734603114850977}
+  fps: 20
+  clips:
+  - name: Idle
+    start: 0
+    frames: 40
+    loop: 1
+  - name: Walk
+    start: 40
+    frames: 21
+    loop: 1
+  - name: Run
+    start: 61
+    frames: 13
+    loop: 1
+  - name: Attack
+    start: 74
+    frames: 90
+    loop: 1
+  - name: Fire
+    start: 164
+    frames: 100
+    loop: 0
+  - name: Die
+    start: 264
+    frames: 45
+    loop: 0
+--- !u!28 &2543734603114850977
 Texture2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -257,145 +395,7 @@ Texture2D:
     offset: 0
     size: 0
     path: 
---- !u!21 &-3669961603135939545
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Okcu_Material.001
-  m_Shader: {fileID: 4800000, guid: 3f2388d910e26a545a2bfef4f361d1ea, type: 3}
-  m_Parent: {fileID: 0}
-  m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 1
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_LockedProperties: 
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs:
-    - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: b3bdca724c16bd54db9d8350b9b74210, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _NrmTex:
-        m_Texture: {fileID: -5833947275046602584}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _PosTex:
-        m_Texture: {fileID: 3899080582215234840}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _TeamMask:
-        m_Texture: {fileID: 2800000, guid: d28ec6623af023642877781967a9ae6c, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    m_Ints: []
-    m_Floats:
-    - _TeamTint: 1
-    m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
-  m_BuildTextureStacks: []
-  m_AllowLocking: 1
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ab55ee3220356cd41882e40289632fb9, type: 3}
-  m_Name: Okcu_VAT
-  m_EditorClassIdentifier: Assembly-CSharp::VatModel
-  mesh: {fileID: -6567599118396991793}
-  materials:
-  - {fileID: 2504399550299898065}
-  - {fileID: -3669961603135939545}
-  positions: {fileID: 3899080582215234840}
-  normals: {fileID: -5833947275046602584}
-  fps: 20
-  clips:
-  - name: Idle
-    start: 0
-    frames: 40
-    loop: 1
-  - name: Walk
-    start: 40
-    frames: 21
-    loop: 1
-  - name: Run
-    start: 61
-    frames: 13
-    loop: 1
-  - name: Attack
-    start: 74
-    frames: 90
-    loop: 1
-  - name: Fire
-    start: 164
-    frames: 100
-    loop: 0
-  - name: Die
-    start: 264
-    frames: 45
-    loop: 0
---- !u!21 &2504399550299898065
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Okcu_BakedMaterial
-  m_Shader: {fileID: 4800000, guid: 3f2388d910e26a545a2bfef4f361d1ea, type: 3}
-  m_Parent: {fileID: 0}
-  m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 1
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_LockedProperties: 
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs:
-    - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 7b21772af2ba4344e8b9d535e33b82da, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _NrmTex:
-        m_Texture: {fileID: -5833947275046602584}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _PosTex:
-        m_Texture: {fileID: 3899080582215234840}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _TeamMask:
-        m_Texture: {fileID: 2800000, guid: 9d173d0886d20d44590a90d3af87502e, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    m_Ints: []
-    m_Floats:
-    - _TeamTint: 1
-    m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
-  m_BuildTextureStacks: []
-  m_AllowLocking: 1
---- !u!28 &3899080582215234840
+--- !u!28 &4570687833720978323
 Texture2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

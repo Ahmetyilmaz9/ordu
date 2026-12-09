@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78810124fc8bc9b4db5b075a241a7c81, type: 3}
+  m_Name: habsburg
+  m_EditorClassIdentifier: Assembly-CSharp::FactionDefinition
+  factionId: habsburg
+  displayName: Habsburg
+  units:
+  - {fileID: 11400000, guid: 9313df9c1d5706548b52cebd0dba885e, type: 2}
+  - {fileID: 11400000, guid: 8ffac5814371dd844814614fcf4351eb, type: 2}
+  - {fileID: 11400000, guid: 2b4ed2a8c0e201e4893cfdde75859f1b, type: 2}
+  - {fileID: 11400000, guid: d9cc371e84bd4e347817b48b822cbaf0, type: 2}
+  - {fileID: 11400000, guid: e8e5d75ee2d4dd948b1238368bf21170, type: 2}
+  - {fileID: 11400000, guid: bda892995cf251342b8af046b88ea43f, type: 2}
+  - {fileID: 11400000, guid: 270cb96cd6a59074dbbec2e9d9dfe93a, type: 2}
+  - {fileID: 11400000, guid: 12b0f24afee2a414eba672680277cbdd, type: 2}

@@ -33,6 +33,7 @@ public class MatchManager : NetworkBehaviour
     public UnitRoster Roster => roster;
 
     readonly byte[][] armies = new byte[2][];
+    readonly byte[] factions = new byte[2];
     BattalionSpawner spawner;
 
     public override void OnNetworkSpawn()
@@ -56,18 +57,33 @@ public class MatchManager : NetworkBehaviour
         }
     }
 
-    public int[] MaxSlots()
+    public int[] MaxSlots(int faction)
     {
-        var max = new int[roster.units.Length];
-        for (int i = 0; i < max.Length; i++) max[i] = roster.units[i].maxSlots;
+        var units = roster.UnitsOf(faction);
+        var max = new int[units.Length];
+        for (int i = 0; i < max.Length; i++) max[i] = units[i].maxSlots;
         return max;
     }
 
-    public int[] MinSlots()
+    public int[] MinSlots(int faction)
     {
-        var min = new int[roster.units.Length];
-        for (int i = 0; i < min.Length; i++) min[i] = roster.units[i].minSlots;
+        var units = roster.UnitsOf(faction);
+        var min = new int[units.Length];
+        for (int i = 0; i < min.Length; i++) min[i] = units[i].minSlots;
         return min;
+    }
+
+    byte[] DefaultArmy(int faction) => ArmyRules.Default(MaxSlots(faction), MinSlots(faction));
+
+    // Botun milleti: sunucuda "-botfaction <id>" (örn. habsburg), yoksa rastgele.
+    byte BotFaction()
+    {
+        var args = System.Environment.GetCommandLineArgs();
+        int a = System.Array.IndexOf(args, "-botfaction");
+        if (a >= 0 && a + 1 < args.Length && roster.factions != null)
+            for (int f = 0; f < roster.factions.Length; f++)
+                if (roster.factions[f].factionId == args[a + 1]) return (byte)f;
+        return (byte)Random.Range(0, roster.FactionCount);
     }
 
     // Sunucu: orduya ceza veren bir bölük (komutan) sahadan çıktı; iki istemci de duyurur.
@@ -78,12 +94,14 @@ public class MatchManager : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server)]
-    public void SubmitArmyRpc(byte[] counts, RpcParams rpcParams = default)
+    public void SubmitArmyRpc(byte faction, byte[] counts, RpcParams rpcParams = default)
     {
         int team = spawner.TeamOf(rpcParams.Receive.SenderClientId);
         // Güven sınırı: istemciden gelen ordu kurallara uymalı.
-        if (Phase.Value != MatchPhase.ArmySelect || team < 0 || !ArmyRules.IsValid(counts, MaxSlots(), MinSlots())) return;
+        if (Phase.Value != MatchPhase.ArmySelect || team < 0 || faction >= roster.FactionCount ||
+            !ArmyRules.IsValid(counts, MaxSlots(faction), MinSlots(faction))) return;
         armies[team] = counts;
+        factions[team] = faction;
         ReadyMask.Value |= (byte)(1 << team);
     }
 
@@ -110,14 +128,19 @@ public class MatchManager : NetworkBehaviour
             case MatchPhase.Waiting:
                 if (!spawner.HasTeam(0) || !spawner.HasTeam(1)) return;
                 for (int t = 0; t < 2; t++)
-                    if (spawner.IsBot(t)) armies[t] = ArmyRules.Default(MaxSlots(), MinSlots());
+                    if (spawner.IsBot(t))
+                    {
+                        factions[t] = BotFaction();
+                        armies[t] = DefaultArmy(factions[t]);
+                        Debug.Log($"[Maç] bot ({TeamNames[t]}): {roster.FactionName(factions[t])}");
+                    }
                 Enter(MatchPhase.ArmySelect, armySelectSeconds);
                 break;
 
             case MatchPhase.ArmySelect:
                 if (!bothReady && !timeUp) return;
                 for (int t = 0; t < 2; t++)
-                    spawner.SpawnArmy((byte)t, armies[t] ?? ArmyRules.Default(MaxSlots(), MinSlots())); // süre bittiyse varsayılan
+                    spawner.SpawnArmy((byte)t, roster.ToGlobal(factions[t], armies[t] ?? DefaultArmy(factions[t]))); // süre bittiyse varsayılan
                 Enter(MatchPhase.Deploy, deploySeconds);
                 break;
 
