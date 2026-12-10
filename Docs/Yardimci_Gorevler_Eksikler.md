@@ -11,6 +11,9 @@
 
 ---
 
+> **Güncel (10 Aralık):** Görev 1, 3 ve 4 bitti ve oyunda. Süvari ve komutan işleri (Görev 2, 5, 6) artık
+> `Docs/Yardimci_Gorevler_Suvari_Yuruyus.md`'de, silahla yürüme klipleri ve kısa kargıyla birlikte. İkisi çelişirse oradaki geçerli.
+
 ## Şu an oyunda geçici olanlar
 
 | Birim | Şu an ne kullanıyor | Gereken |

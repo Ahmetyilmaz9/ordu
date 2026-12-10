@@ -69,7 +69,7 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
     aynı adlı kemiklerin yerel konum/dönüşünü kopyalar. Oyunda: çarpmada klip (yoksa eğim), nefeslenirken savaş duruşu,
     cepheye dönük geri adımda geri yürüme, hat kayarken dövüşenler itişme, kaçarken panik koşusu. Arkebüz gerçek modeli
     iki tutuşla (`Weapon.onlyIn`): nişan/ateşte iki elle, öbür kliplerde sağ el bağlamasıyla dik (`Klipler_Arkebuz`
-    bekleme). Kargı/mızrak origin'i dipten 0,75 m (yardımcı değiştirdi), sağ el bağlaması. Gaskon, Tudor okçu ve Fransız
+    bekleme). Kargı/mızrak origin'i dipten 0,75 m (yardımcı değiştirdi), sağ el bağlaması. Görsel boy `VatBaker.KargiBoy` 3,5 m / `MizrakBoy` 2,3 m (5 m chibi askerin yanında çok uzundu, kullanıcı; mesh orantılı ölçekli, yardımcıdan bu boyda yeni model istendi). Yardımcının sıradaki listesi: `Docs/Yardimci_Gorevler_Suvari_Yuruyus.md` (süvari modelleri, silahla yürüme/koşma, kısa kargı). Gaskon, Tudor okçu ve Fransız
     arbaletçi sadeleşti (Gaskon VAT 181 → 59 MB). Toplam VAT 722 → 936 MB (git dışı). Not: `VatBaker.Preview` batch
     modda süvari kliplerini görüntüde göstermiyor (pişen mesh doğru: ölçüldü).
   - *Asker davranışı (yalnız görsel):* ölen askerin yerini aynı filede arkadaki alır (`RemapSlots`; kama hariç; atıcılar

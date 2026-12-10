@@ -95,7 +95,7 @@ public static class VatBaker
             // Osmanlı azap mızraklı: aynı azap modeli + kısa mızrak (3 m, dipten 1 m'den tutulur).
             asset = "Kargili", model = "Osmanli_Azap/Osmanli_Azap.fbx",
             clips = PikeClips.With(Fight(pike: true)),
-            weapons = new[] { HandW("Mizrak_Kisa", 3.0f) },
+            weapons = new[] { HandW("Mizrak_Kisa", MizrakBoy) },
             textures = Tex("Osmanli_Azap/Osmanli_Azap"),
         },
         new Unit
@@ -146,6 +146,10 @@ public static class VatBaker
                   (VatModel.Back, Itis + "GeriYuru"), (VatModel.Push, Itis + "Itis"), (VatModel.Flee, Itis + "PanikKos") };
     static (string, string)[] With(this (string, string)[] a, (string, string)[] b) => a.Concat(b).ToArray();
 
+    // Görsel boy (savaş menzilini etkilemez). Gerçek kargı 5 m, ama 1,70 m'lik iri kafalı askerin yanında çok uzun
+    // duruyordu (kullanıcı, 2026-12-10). Mesh orantılı küçülür; yardımcı bu boyda yeni model yapınca o kullanılacak.
+    const float KargiBoy = 3.5f, MizrakBoy = 2.3f;
+
     // Kargı seti: hazır duruş (iki elle alçak) ve itme; silah yardımcının sağ el bağlamasıyla (origin dipten 0,75 m).
     static (string, string)[] PikeClips => new[] { ("Idle", KargiClip + "Pike_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"),
         ("Attack", KargiClip + "Pike_Attack"), ("Die", Temel + "Die") };
@@ -177,7 +181,7 @@ public static class VatBaker
         {
             asset = "Habsburg_LandsknechtKargili", model = "Habsburg_Landsknecht/Habsburg_Landsknecht.fbx",
             clips = PikeClips.With(Fight(pike: true)),
-            weapons = new[] { HandW("Kargi_Uzun", 5.0f) },
+            weapons = new[] { HandW("Kargi_Uzun", KargiBoy) },
             textures = Tex("Habsburg_Landsknecht/Habsburg_Landsknecht"),
         },
         new Unit
@@ -218,7 +222,7 @@ public static class VatBaker
         {
             asset = "Fransa_IsvicreliKargili", model = "Fransa_IsvicreliKargili/Fransa_IsvicreliKargili.fbx",
             clips = PikeClips.With(Fight(pike: true)),
-            weapons = new[] { HandW("Kargi_Uzun", 5.0f) },
+            weapons = new[] { HandW("Kargi_Uzun", KargiBoy) },
             textures = Tex("Fransa_IsvicreliKargili/Fransa_IsvicreliKargili"),
         },
         new Unit
@@ -255,7 +259,7 @@ public static class VatBaker
         {
             asset = "Ingiltere_Kargili", model = "Ingiltere_Kargili/Ingiltere_Kargili.fbx",
             clips = PikeClips.With(Fight(pike: true)),
-            weapons = new[] { HandW("Kargi_Uzun", 5.0f) },
+            weapons = new[] { HandW("Kargi_Uzun", KargiBoy) },
             textures = Tex("Ingiltere_Kargili/Ingiltere_Kargili"),
         },
         new Unit
