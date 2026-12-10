@@ -869,7 +869,12 @@ ayarlanmalı (önce en uç: Fr–Osm, Osm–Hab).
 (Osm–Hab 38–2 → 21–19, Fr–Osm 39–1 → 24–16). Değerler: gendarme att 46, zırh 55, şarj 0,18; landsknecht att/def 32;
 İspanyol arkebüz isabet 0,30; uzun yay menzil 82, AP 8; billman att 31, def 31, zırh 22. Son ölçüm (6 × 40): Fr–İng 17–23,
 Fr–Hab 19–21, Hab–İng 28–12, Fr–Osm 24–16, Hab–Osm 21–19, Osm–İng 23–17; toplam Habsburg %58, Fransa %50, Osmanlı %48,
-İngiltere %43; güney/kuzey 118–122. Kalan uç: Habsburg–İngiltere 28–12. 40 maçta ±8 gürültü olağan. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
+İngiltere %43; güney/kuzey 118–122. Kalan uç: Habsburg–İngiltere 28–12. 40 maçta ±8 gürültü olağan.
+**Denge ilkesi (kullanıcı, 2026-12-10): asimetrik denge.** Milletler kopya gibi eşitlenmez; oyuncu milleti güçlü
+askerlerine göre oyun tarzı kurmak için seçer. Hedef yalnızca genel kazanma oranlarının yakın olması. Fazla güçlü bir
+milletin imza birimine dokunma (gendarme şarjı, uzun yay menzili, İsviçre kargısı, Osmanlı tüfek/topçu); açığı zayıf
+yönünden, slot sınırından ya da destek birimlerinden kapat. Not: 42f941a'daki gendarme ve uzun yay kırpması bu ilkeye
+ters; bir sonraki denge işinde geri alınıp açık başka yerden kapatılmalı. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
 ordularda (2 piyade, 2 yay, 2 tüfek, süvari, kargı) Habsburg 20–0: kompozisyon değerlerden baskın. Sipahi ordunun en
 verimlisi (asker başına 1,6 öldürme). Habsburg değerleri Osmanlı karşılıklarına yaklaştırıldı (disiplin eşit).
 
