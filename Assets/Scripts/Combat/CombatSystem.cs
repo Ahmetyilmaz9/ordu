@@ -77,6 +77,8 @@ public class CombatSystem : MonoBehaviour
                 Charge(b, fightersB, a, sideOnA, ref killsOnA, ref killsOnB);
             }
 
+            Push(a, fightersA, sideOnA, b, fightersB, sideOnB, dt);
+
             ApplyKills(b, (b.NetworkObjectId, a.NetworkObjectId), killsOnB, sideOnB, centerOnB);
             ApplyKills(a, (a.NetworkObjectId, b.NetworkObjectId), killsOnA, sideOnA, centerOnA);
         }
@@ -154,6 +156,37 @@ public class CombatSystem : MonoBehaviour
         return f.factor;
     }
 
+    // İtişme: güçlü (kalabalık, derin, dinç, atlı, yukarıdan) taraf zayıfı kendi cephesi yönünde geri iter. Kanattan/
+    // arkadan sıkışan geri itemez. İten, hedefi buysa takip eder (baskı); savunmada durur, itilen moral kaybeder.
+    static void Push(Battalion a, int fightersA, HitSide sideOnA, Battalion b, int fightersB, HitSide sideOnB, float dt)
+    {
+        float pa = PushPower(a, fightersA, sideOnA), pb = PushPower(b, fightersB, sideOnB);
+        float dh = Battlefield.Height(a.transform.position) - Battlefield.Height(b.transform.position);
+        pa *= Battlefield.AttackFactor(dh);
+        pb *= Battlefield.AttackFactor(-dh);
+        float v = CombatMath.PushVelocity(pa, pb);
+        if (v == 0f) return;
+        Battalion winner = v > 0f ? a : b, loser = v > 0f ? b : a;
+        Vector3 dir = winner.transform.forward;
+        dir.y = 0f;
+        Vector3 delta = dir.normalized * (Mathf.Abs(v) * dt);
+        loser.ServerDisplace(delta, CombatMath.PushMoralePerMeter);
+        if (winner.AttackTarget == loser && !winner.HoldGround.Value) winner.ServerDisplace(delta);
+    }
+
+    static float PushPower(Battalion x, int fighters, HitSide sideOnX)
+    {
+        if (x.IsRouting) return 0f;
+        var d = x.Definition;
+        int width = Formation.EffectiveWidth(x.Type.Value, x.FormationWidth.Value, x.SoldierCount.Value);
+        int ranks = Formation.RankCount(x.AliveCount, Mathf.Max(1, width));
+        float p = CombatMath.PushPower(fighters, d.meleeAttack, d.meleeDefense, ranks, d.mounted, x.Stamina01,
+            Morale.AttackFactor(x.Status.Value), x.Loose.Value);
+        if (sideOnX != HitSide.Front && x.Type.Value != FormationType.Square) p *= CombatMath.FlankPushFactor; // kare her yöne cephe
+        if (x.IsTransitioning) p *= 0.7f;
+        return p;
+    }
+
     // Şarj darbesi = cephedeki asker × hız × chargeImpact. Toparlanmış (geçişte olmayan) bir
     // kargı hattına önden çarpan, darbenin antiChargeFront kadarını kendisi yer.
     static void Charge(Battalion attacker, int fighters, Battalion defender, HitSide sideOnDefender,
@@ -175,6 +208,18 @@ public class CombatSystem : MonoBehaviour
             ? defender.Definition.antiChargeFront : 0f;
         killsOnDefender += impact * (1f - brace);
         killsOnAttacker += impact * brace;
+
+        // Çarpma: savunan geri savrulur (kargı duvarı emer), kargıya çarpan geri seker ve durur. Moral bedeli.
+        Vector3 dir = attacker.transform.forward; dir.y = 0f; dir.Normalize();
+        float speed = attacker.ServerSpeed;
+        float knock = CombatMath.ChargeKnockback(speed, attacker.Definition.mounted, brace)
+                      * (Battlefield.InForest(attacker.transform.position) || Battlefield.InForest(defender.transform.position)
+                          ? Battlefield.ForestChargeFactor : 1f);
+        float rebound = CombatMath.ChargeRebound(brace);
+        if (knock > 0.05f) defender.ServerDisplace(dir * knock, CombatMath.PushMoralePerMeter * 2f);
+        if (rebound > 0.05f) attacker.ServerDisplace(-dir * rebound, CombatMath.PushMoralePerMeter);
+        attacker.ServerAbsorbImpact(brace > 0f ? 0f : 0.3f);
+        defender.ServerShowImpact(attacker, knock, rebound);
     }
 
     // Duran, ateşi serbest, dolu bir atıcı önündeki açıda menzildeki, takımının gördüğü en yakın düşmana salvo atar.

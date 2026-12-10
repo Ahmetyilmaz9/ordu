@@ -296,6 +296,19 @@ public static class OrduMenu
         Check(FogRules.Sees(65f, 60f, true) && !FogRules.Sees(65f, 60f, false), "görünen bölük sınırı biraz aşınca hemen kaybolmaz");
         Check(!FogRules.Sees(60f + FogRules.Hysteresis + 1f, 60f, true), "payı da aşınca gizlenir");
 
+        // İtişme ve çarpma
+        float shallow = CombatMath.PushPower(30, 30f, 30f, 2, false, 1f, 1f, false);
+        float deep = CombatMath.PushPower(30, 30f, 30f, 8, false, 1f, 1f, false);
+        Check(deep > shallow * 1.5f, "derin hat sığ hattı iter");
+        Check(CombatMath.PushVelocity(105f, 100f) == 0f, "denk güçte cephe yerinde kalır");
+        Check(CombatMath.PushVelocity(300f, 100f) > 0f && CombatMath.PushVelocity(100f, 300f) < 0f, "güçlü taraf iter");
+        Check(CombatMath.PushVelocity(1000f, 0f) <= CombatMath.PushSpeed + 1e-4f, "itme hızı sınırlı");
+        Check(CombatMath.PushPower(10, 45f, 30f, 5, true, 1f, 1f, false) > CombatMath.PushPower(10, 45f, 30f, 5, false, 1f, 1f, false), "atlı ağır basar");
+        Check(CombatMath.ChargeKnockback(8.5f, true, 0f) > CombatMath.ChargeKnockback(4f, false, 0f), "atlı çarpması piyadeden sert");
+        Check(CombatMath.ChargeKnockback(8.5f, true, 0.8f) < CombatMath.ChargeKnockback(8.5f, true, 0f) * 0.3f, "kargı duvarı savrulmayı emer");
+        Check(CombatMath.ChargeKnockback(20f, true, 0f) <= CombatMath.MaxKnockback, "savrulma sınırlı");
+        Check(CombatMath.ChargeRebound(0.8f) > 1f && CombatMath.ChargeRebound(0f) == 0f, "kargıya çarpan geri seker");
+
         // Taktik arazi
         bool fair = true;
         for (int k = 0; k < 200; k++)

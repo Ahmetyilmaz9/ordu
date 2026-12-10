@@ -174,4 +174,37 @@ public static class CombatMath
         }
         return best;
     }
+
+    // ---- İtişme ve çarpma (M10) ----
+    public const float PushSpeed = 0.6f;          // m/sn: en baskın taraf karşı hattı bu hızla geri iter
+    public const float PushDeadband = 0.1f;       // güçler bu orandan yakınsa cephe yerinde kalır
+    public const float PushMoralePerMeter = 2f;   // geri itilen her metre moral kırar
+    public const float FlankPushFactor = 0.3f;    // kanattan/arkadan sıkışan taraf geri itemez
+
+    // İtme gücü: dövüşen asker × (saldırı + savunma) × saf derinliği (kök, 8'de doyar) × kütle (atlı 2) × yorgunluk × moral.
+    public static float PushPower(int fighters, float attack, float defense, int ranks, bool mounted,
+        float stamina01, float moraleFactor, bool loose)
+    {
+        float depth = Mathf.Sqrt(Mathf.Clamp(ranks, 1, 8));
+        return fighters * (attack + defense) * depth * (mounted ? 2f : 1f) * (0.5f + 0.5f * Mathf.Clamp01(stamina01))
+               * moraleFactor * (loose ? 0.6f : 1f);
+    }
+
+    // İki gücün farkından itme hızı (m/sn, + ise a b'yi iter). Ölü bölgede 0.
+    public static float PushVelocity(float a, float b)
+    {
+        float sum = a + b;
+        if (sum <= 0f) return 0f;
+        float net = (a - b) / sum;
+        float mag = Mathf.Max(0f, Mathf.Abs(net) - PushDeadband) / (1f - PushDeadband);
+        return Mathf.Sign(net) * mag * PushSpeed;
+    }
+
+    // Şarj çarpması: savunanı geri savurma mesafesi (m). Hız × kütle; kargı duvarı (brace) emer.
+    public const float MaxKnockback = 3f;
+    public static float ChargeKnockback(float speed, bool mounted, float brace) =>
+        Mathf.Min(MaxKnockback, speed * (mounted ? 2f : 1f) * 0.2f * (1f - Mathf.Clamp01(brace)));
+
+    // Kargı duvarına çarpan geri seker (m).
+    public static float ChargeRebound(float brace) => 1.5f * Mathf.Clamp01(brace);
 }

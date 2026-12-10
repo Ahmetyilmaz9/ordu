@@ -40,6 +40,12 @@ public class BattalionView : MonoBehaviour
     LineRenderer rangeArc; // seçiliyken menzil yayı
     Vector3[] arcBase, arcPoints; // yay noktaları (yerel, y = 0) ve araziye oturtulmuşu
     Vector3 lastCenter;
+    // Çarpma: asker başına sendeleme/düşme (başlangıç, süre, eğim derecesi; eksi = geriye).
+    float[] staggerStart, staggerLen, staggerTilt;
+    // Boşluk doldurma: askerin görsel slotu (ölen ön saf askerinin yerine arkadaki geçer).
+    int[] vslot;
+    int remapAlive = -1, remapWidth = -1;
+    FormationType remapType;
     readonly System.Collections.Generic.List<Vector3> nearFoes = new System.Collections.Generic.List<Vector3>();
 
     Color TeamColor => TeamColors[battalion.Team.Value % TeamColors.Length];
@@ -70,7 +76,8 @@ public class BattalionView : MonoBehaviour
         var obb = battalion.GetObb();
         bool routing = battalion.IsRouting;
         bool fighting = battalion.InCombat.Value && !routing && CollectNearFoes(obb, alive); // kaçan düello yapmaz
-        float spread = routing ? 4f : 1f; // kaçarken dağılırlar
+        float spread = routing ? 4f : Battlefield.InForest(transform.position) ? 2.2f : 1f; // kaçarken dağılırlar, ormanda ağaç arası gevşer
+        RemapSlots(alive, count);
 
         var vat = def.vat;
         // Siluet: mesh + oran; yere oturt (mesh'in yarı yüksekliği × ölçek). Model: ayak 0'da, ölçek 1.
@@ -79,7 +86,7 @@ public class BattalionView : MonoBehaviour
         Quaternion facing = transform.rotation;
         int banner = battalion.BannerSlot.Value;
         int drawn = 0;
-        int frontRank = Formation.EffectiveWidth(battalion.Type.Value, battalion.FormationWidth.Value, count); // ilk saf slotları
+        int frontRank = Formation.EffectiveWidth(battalion.Type.Value, battalion.FormationWidth.Value, count); // ilk saf (görsel slot)
         bool reloading = battalion.IsReloading;
         if (def.gunPrefab != null) UpdateGuns(def, dt);
         for (int i = 0; i < count; i++)
@@ -101,7 +108,7 @@ public class BattalionView : MonoBehaviour
             }
 
             // Kendi yeri: slot + sabit küçük sapma (kusursuz kutu olmasın).
-            Vector3 home = battalion.SlotWorldPosition(i) + transform.rotation * new Vector3(jitter[i].x, 0f, jitter[i].y) * spread;
+            Vector3 home = transform.TransformPoint(battalion.SlotLocalOffset(vslot[i])) + transform.rotation * new Vector3(jitter[i].x, 0f, jitter[i].y) * spread;
             Vector3 target = home;
             float speed = def.runSpeed * 1.15f * speedFactor[i]; // yerine yetişmek için koşudan biraz fazlası
             bool engaged = false;
@@ -118,9 +125,11 @@ public class BattalionView : MonoBehaviour
                     away = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
                     // Aynı rakibe yığılmasınlar: yana biraz dağıl.
                     Vector3 side = Vector3.Cross(away, Vector3.up) * ((i % 3) - 1) * 0.6f;
-                    target = foe + away * (DuelDistance + Mathf.Sin(t * 6f + phase[i]) * 0.3f) + side;
+                    // Nefeslenme: her asker döngünün ~%20'sinde bir iki adım geri çekilir, sonra yeniden girer.
+                    bool breathing = Mathf.Repeat(t * 0.12f + phase[i] * 0.37f, 1f) < 0.2f;
+                    target = foe + away * (DuelDistance + (breathing ? 1.7f : Mathf.Sin(t * 6f + phase[i]) * 0.3f)) + side;
                     speed = FightSpeed;
-                    engaged = true;
+                    engaged = !breathing;
                     look = Quaternion.LookRotation(-away); // rakibine dön
                 }
                 else target = home + transform.forward * PressForward; // arka saf öne yüklenir
@@ -148,16 +157,16 @@ public class BattalionView : MonoBehaviour
                 float since = t - lastFire;
                 anim[drawn] = engaged ? vat.Sample(clipAttack, t + phase[i])
                     : clipFire >= 0 && since < vat.clips[clipFire].Length(vat.fps) ? vat.Sample(clipFire, since)
-                    : clipReload >= 0 && reloading && moved <= 0.3f && i < frontRank ? vat.Sample(clipReload, t + phase[i])
+                    : clipReload >= 0 && reloading && moved <= 0.3f && vslot[i] < frontRank ? vat.Sample(clipReload, t + phase[i])
                     : moved > 0.3f ? vat.Sample(routing || battalion.Running.Value || moved > def.walkSpeed * 1.3f ? clipRun : clipWalk, t + phase[i])
                     : vat.Sample(clipIdle, t + phase[i]);
-                matrices[drawn++] = Matrix4x4.TRS(positions[i], looks[i], i == banner ? scale * 1.15f : scale);
+                matrices[drawn++] = Matrix4x4.TRS(positions[i], looks[i] * Tilt(i, t), i == banner ? scale * 1.15f : scale);
                 continue;
             }
             float bob = marching || engaged || routing ? Mathf.Abs(Mathf.Sin(t * (engaged ? 10f : 8f) + phase[i])) * 0.12f : 0f;
             // Sancaktar büyük çizilir (bayrak modeli M8b'de).
             Vector3 s = i == banner ? scale * 1.8f : scale;
-            matrices[drawn++] = Matrix4x4.TRS(positions[i] + up + Vector3.up * bob, look, s);
+            matrices[drawn++] = Matrix4x4.TRS(positions[i] + up + Vector3.up * bob, look * Tilt(i, t), s);
         }
         UpdateRangeArc();
         if (drawn == 0) return;
@@ -225,6 +234,12 @@ public class BattalionView : MonoBehaviour
             positions[i] = Battlefield.OnGround(battalion.SlotWorldPosition(i));
         }
         props = new MaterialPropertyBlock();
+        staggerStart = new float[count];
+        staggerLen = new float[count];
+        staggerTilt = new float[count];
+        vslot = new int[count];
+        for (int i = 0; i < count; i++) { vslot[i] = i; staggerStart[i] = -99f; }
+        remapAlive = -1;
 
         looks = new Quaternion[count];
         deathTime = new float[count];
@@ -303,6 +318,77 @@ public class BattalionView : MonoBehaviour
             guns[g].localRotation = Quaternion.identity;
             if (wheels[g, 0] != null) wheels[g, 0].localRotation = spin;
             if (wheels[g, 1] != null) wheels[g, 1].localRotation = spin;
+        }
+    }
+
+    // Boşluk doldurma (hat/kolon/kare): her filede hayattakiler öne kayar; ölünün yerini arkadaki alır. Kama sabit.
+    void RemapSlots(AliveMask alive, int count)
+    {
+        var type = battalion.Type.Value;
+        int width = Formation.EffectiveWidth(type, battalion.FormationWidth.Value, count);
+        if (alive.Count == remapAlive && width == remapWidth && type == remapType) return;
+        remapAlive = alive.Count; remapWidth = width; remapType = type;
+        if (type == FormationType.Wedge || width <= 0) { for (int i = 0; i < count; i++) vslot[i] = i; return; }
+        for (int f = 0; f < width; f++)
+        {
+            int rank = 0;
+            for (int i = f; i < count; i += width)
+            {
+                if (!alive.Get(i)) { vslot[i] = i; continue; } // ölü: cesedi yerinde
+                vslot[i] = rank * width + f;
+                rank++;
+            }
+        }
+    }
+
+    // Sendeleme eğimi: geriye yaslanıp toparlanma (sinüs) ya da düşüp kalkma (hızlı düşer, yatar, kalkar).
+    Quaternion Tilt(int i, float t)
+    {
+        float u = (t - staggerStart[i]) / Mathf.Max(0.01f, staggerLen[i]);
+        if (u < 0f || u > 1f) return Quaternion.identity;
+        float e = Mathf.Abs(staggerTilt[i]) > 60f ? (u < 0.15f ? u / 0.15f : u > 0.75f ? (1f - u) / 0.25f : 1f)
+                                                 : Mathf.Sin(Mathf.PI * u);
+        return Quaternion.Euler(staggerTilt[i] * e, 0f, 0f);
+    }
+
+    void Stagger(int i, float tilt, float seconds)
+    {
+        if (Time.time - staggerStart[i] < staggerLen[i]) return; // zaten sendeliyor
+        staggerStart[i] = Time.time; staggerLen[i] = seconds; staggerTilt[i] = tilt;
+    }
+
+    // Çarpma (sunucudan): bu bölüğün temas eden askerleri savrulur, bir kısmı düşer; kargıya çarpan atlılar şaha kalkar.
+    public void ShowImpact(BattalionView attacker, float knock, float rebound)
+    {
+        if (!enabled || positions == null || attacker == null || attacker.positions == null) return;
+        Vector3 dir = attacker.transform.forward; dir.y = 0f; dir.Normalize();
+        var alive = battalion.Alive.Value;
+        var attackerObb = attacker.battalion.GetObb();
+        if (knock > 0.05f)
+            for (int i = 0; i < positions.Length; i++)
+            {
+                if (!alive.Get(i)) continue;
+                float d = CombatMath.DistanceToObb(attackerObb, new Vector2(positions[i].x, positions[i].z));
+                float reach = 3f + knock * 2f;
+                if (d > reach) continue;
+                float k = 1f - d / reach;
+                velocities[i] += dir * (knock * 3f * k) + Vector3.Cross(Vector3.up, dir) * Random.Range(-1f, 1f) * knock * k;
+                if (knock > 1.2f && Random.value < 0.35f * k) Stagger(i, -80f, Random.Range(1.4f, 2.2f)); // yere düşer
+                else Stagger(i, -25f * k, 0.7f);
+            }
+        if (rebound > 0.05f)
+        {
+            var defenderObb = battalion.GetObb();
+            var aAlive = attacker.battalion.Alive.Value;
+            bool mounted = attacker.battalion.Definition.mounted;
+            for (int i = 0; i < attacker.positions.Length; i++)
+            {
+                if (!aAlive.Get(i)) continue;
+                float d = CombatMath.DistanceToObb(defenderObb, new Vector2(attacker.positions[i].x, attacker.positions[i].z));
+                if (d > 5f) continue;
+                attacker.velocities[i] -= dir * rebound * 2.5f;
+                attacker.Stagger(i, mounted ? -32f : -20f, mounted ? 1.0f : 0.6f); // at şaha kalkar
+            }
         }
     }
 
@@ -440,8 +526,8 @@ public class BattalionView : MonoBehaviour
         var material = def.soldierMaterial;
         for (int k = 0; k < shots; k++)
         {
-            int slot = Random.Range(0, firing);
-            for (int tries = 0; tries < 6 && !alive.Get(slot); tries++) slot = Random.Range(0, count);
+            int slot = Random.Range(0, count);
+            for (int tries = 0; tries < 12 && (!alive.Get(slot) || vslot[slot] >= firing); tries++) slot = Random.Range(0, count);
             if (!alive.Get(slot)) continue;
             Vector3 from = positions[slot] + Vector3.up * 1.4f + transform.forward * 0.4f;
             Vector3 aim = targetView != null && targetView.RandomSoldier(out Vector3 p) ? p : Battlefield.OnGround(targetPosition);

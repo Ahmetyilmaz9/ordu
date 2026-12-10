@@ -50,6 +50,20 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
   mini harita (`Minimap`, kendi bölüklerin + gördüğün düşman + kamera çerçevesi, tıkla kamerayı götür). Kamera en fazla
   420 m uzaklaşır. Bot görmediği düşmanı arar: son gördüğü yer, yoksa rakip bölgenin önü, sonra rakip yarıda rastgele.
   (Ara adım aynı gün 270 m'ydi.) **Denge bu boyutta ölçülmedi.**
+- **Gerçekçi savaş ve hareket (M10, 2026-12-10, kullanıcı dördünü de istedi):**
+  - *Bölük hareketi:* dost bölüğün içinden geçmez; önü doluysa ±25/50/75° sapar (`Battalion.AvoidFriends`), yol yoksa
+    ×0,35 hızla sıkışarak geçer (kilitlenme yok). Kaçan, yerleşme ve hedefi dostun içinde olan yok sayılır. Yürürken yön
+    değiştiren hat iç kanadı etrafında döner (dönüş yarı hızda); dururken merkez etrafında.
+  - *Hat itişmesi:* temasta her kare `CombatMath.PushPower` (asker × (saldırı+savunma) × √saf (8'de doyar) × atlı 2 ×
+    yorgunluk × moral; açık düzen ×0,6, geçişte ×0,7, kanat/arkada ×0,3, tepe ±%15). Fark %10'dan büyükse zayıf taraf
+    güçlünün cephesi yönünde en fazla 0,6 m/sn geri itilir, metre başına 2 moral kaybeder; iten hedefi buysa takip eder.
+  - *Hücum çarpması:* ilk temasta savunan `ChargeKnockback` = hız × kütle × 0,2 (en fazla 3 m; kargı duvarı emer, ormanda
+    ×0,3) geri savrulur (metre başına 4 moral); kargıya çarpan `ChargeRebound` = 1,5 × brace m geri seker, hızı sıfırlanır;
+    savrulmayan şarj hızının %30'unu korur. Görsel `ImpactRpc` → `BattalionView.ShowImpact`: ön saf itilir, sendeler,
+    sert çarpmada bir kısmı yere düşüp kalkar; kargıya çarpan atlılar şaha kalkar (matris eğimi, klip yok).
+  - *Asker davranışı (yalnız görsel):* ölen askerin yerini aynı filede arkadaki alır (`RemapSlots`; kama hariç; atıcılar
+    görsel ön saftan ateş eder); dövüşte her asker döngünün ~%20'sinde 1,7 m geri çekilip nefeslenir; kaçışta dağılma ×4,
+    ormanda diziliş ×2,2 gevşek. Testler 100/100. Denge bu mekaniklerle ölçülmedi (kullanıcı oyun geri bildirimiyle ayarlayacak).
 - **Taktik arazi (2026-12-10, kullanıcı):** `Match/Battlefield.cs` tek tanım (sunucu, istemci, MapBuilder, mini harita).
   Merkeze göre **ayna** (adil 1v1): 8 tepe (orta tepe 9 m, kanat sırtları 14 m, yerleşme bölgelerinde 12 m) ve 8 orman
   (elips). Simülasyon **düzlemde kalır** (bölük y = 0, mesafeler 2B); yükseklik yalnız çizimde (asker, top, bayrak,

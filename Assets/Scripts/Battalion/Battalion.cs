@@ -533,9 +533,8 @@ public class Battalion : NetworkBehaviour
 
     void Move(bool running, float dt)
     {
-        // shortcut: düz çizgide hareket, engel yok; arazi/engel gelince NavMesh'e geçilecek.
-        HalfExtents(out float maxRadius);
-        float maxTurnDeg = Formation.MaxTurnRate(definition.runSpeed, maxRadius) * Mathf.Rad2Deg * dt;
+        // Düz çizgi + yerel kaçınma: dost bölüğün içinden geçmez, yana sapar (AvoidFriends). Düşmana çarpınca durur.
+        Vector2 half = HalfExtents(out float maxRadius);
 
         Vector3 toTarget = destination - transform.position;
         toTarget.y = 0f;
@@ -545,7 +544,22 @@ public class Battalion : NetworkBehaviour
         // ya da yürüyüş yönü) yolda, dönüş hızı sınırıyla çevrilir; askerler yeni slotlarına akarak geçer.
         Quaternion wanted = hasFinalFacing ? finalFacing
             : distance > 0.3f ? Quaternion.LookRotation(toTarget) : transform.rotation;
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, wanted, maxTurnDeg);
+        // Yürürken yön değiştiren hat kapı gibi iç kanadının etrafında döner (dış kanat yayı yürür → dönüş yarı hızda).
+        // Dururken (varış yönüne dönerken) merkez etrafında döner.
+        bool wheel = distance > 2f && Type.Value == FormationType.Line && !IsRouting && !InCombat.Value && half.x > 3f;
+        float maxTurnDeg = Formation.MaxTurnRate(definition.runSpeed, wheel ? half.x * 2f : maxRadius) * Mathf.Rad2Deg * dt;
+        Quaternion before = transform.rotation;
+        transform.rotation = Quaternion.RotateTowards(before, wanted, maxTurnDeg);
+        if (wheel)
+        {
+            float turned = Mathf.DeltaAngle(before.eulerAngles.y, transform.rotation.eulerAngles.y);
+            if (Mathf.Abs(turned) > 1e-3f)
+            {
+                Vector3 pivot = transform.position + before * Vector3.right * (Mathf.Sign(turned) * half.x);
+                Vector3 swung = pivot + Quaternion.Euler(0f, turned, 0f) * (transform.position - pivot);
+                if (!BlockedByEnemy(swung, swung - transform.position)) transform.position = swung;
+            }
+        }
 
         if (distance < 0.3f)
         {
@@ -563,12 +577,47 @@ public class Battalion : NetworkBehaviour
         float accel = Mathf.Max(0.1f, definition.acceleration), brake = accel * 1.5f;
         if (AttackTarget == null) targetSpeed = Mathf.Min(targetSpeed, Mathf.Sqrt(2f * brake * distance) + 0.3f);
         currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, (targetSpeed > currentSpeed ? accel : brake) * dt);
-        Vector3 step = toTarget / distance * Mathf.Min(currentSpeed * dt, distance);
+        Vector3 dir = toTarget / distance;
+        if (!IsRouting && !MatchManager.Deploying && !AvoidFriends(ref dir))
+            currentSpeed = Mathf.Min(currentSpeed, targetSpeed * FriendSqueezeSpeed); // yol yok: arasından sıkışarak geçer
+        Vector3 step = dir * Mathf.Min(currentSpeed * dt, distance);
 
         if (BlockedByEnemy(transform.position + step, step)) { currentSpeed = 0f; return; } // temas: içine giremez
         transform.position += step;
         ServerSpeed = step.magnitude / dt;
     }
+
+    // Sunucu: itişme/çarpma bölüğü kaydırır (harita içinde). moralePerMeter: geri itilmenin moral bedeli.
+    public void ServerDisplace(Vector3 delta, float moralePerMeter = 0f)
+    {
+        delta.y = 0f;
+        Vector3 p = transform.position + delta;
+        p.x = Mathf.Clamp(p.x, -MapHalfSize, MapHalfSize);
+        p.z = Mathf.Clamp(p.z, -MapHalfSize, MapHalfSize);
+        transform.position = p;
+        if (moralePerMeter > 0f) ServerMoraleHit(moralePerMeter * delta.magnitude);
+    }
+
+    // Sunucu: çarpma görseli (savrulan ön saf, şaha kalkan atlar) bu bölüğü gören istemcilere.
+    public void ServerShowImpact(Battalion attacker, float knock, float rebound)
+    {
+        var observers = new List<ulong>();
+        foreach (ulong clientId in NetworkManager.ConnectedClientsIds)
+            if (NetworkObject.IsNetworkVisibleTo(clientId)) observers.Add(clientId);
+        if (observers.Count > 0)
+            ImpactRpc(attacker.NetworkObject, knock, rebound, RpcTarget.Group(observers, RpcTargetUse.Temp));
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    void ImpactRpc(NetworkObjectReference attackerRef, float knock, float rebound, RpcParams rpcParams)
+    {
+        attackerRef.TryGet(out NetworkObject obj);
+        var attackerView = obj != null ? obj.GetComponent<BattalionView>() : null;
+        GetComponent<BattalionView>().ShowImpact(attackerView, knock, rebound);
+    }
+
+    // Sunucu: çarpmada hız söner (atlı kargıda durur; şarj eden hızını çarpmaya harcar).
+    public void ServerAbsorbImpact(float keep) => currentSpeed *= Mathf.Clamp01(keep);
 
     // Arazi: ormanda yavaş (atlı çok), yokuş yukarı yavaş, aşağı biraz hızlı.
     float TerrainSpeedFactor(Vector3 direction) =>
@@ -581,6 +630,48 @@ public class Battalion : NetworkBehaviour
 
     // Cepheye göre yürüyüş: ileri tam hız, yana ×0,75, geri ×0,5 (yönü koruyarak çekilmek yavaş ve pahalı).
     public static float DirectionSpeedFactor(float forwardDot) => Mathf.Lerp(0.5f, 1f, (Mathf.Clamp(forwardDot, -1f, 1f) + 1f) * 0.5f);
+
+    // Dost bölük önünü kapatıyorsa yana sap (±25°, ±50°, ±75°; hedef tarafı önce). Kaçan, ölü ve hedefi kendi
+    // içinde olan dost (oraya varmak istiyoruz) yok sayılır; zaten iç içe olduğumuz dosttan çıkmaya izin var.
+    // Yol bulunamazsa false: çağıran yavaşlar ve sıkışarak geçer (kilitlenme olmasın).
+    public const float FriendSqueezeSpeed = 0.35f;
+    static readonly float[] AvoidAngles = { 25f, -25f, 50f, -50f, 75f, -75f };
+    readonly List<Battalion> blockers = new List<Battalion>();
+
+    bool AvoidFriends(ref Vector3 dir)
+    {
+        blockers.Clear();
+        Obb now = GetObb(), atGoal = GetObb(destination);
+        foreach (var other in All)
+        {
+            if (other == this || other.Team.Value != Team.Value || other.AliveCount == 0 || other.IsRouting) continue;
+            Obb o = other.GetObb();
+            if (CombatMath.Overlaps(now, o, -0.5f) || CombatMath.Overlaps(atGoal, o, -0.5f)) continue;
+            blockers.Add(other);
+        }
+        if (blockers.Count == 0) return true;
+
+        float look = Mathf.Max(3f, currentSpeed * 1.5f);
+        if (PathFree(dir, look)) return true;
+        float side = Vector3.Dot(Vector3.Cross(dir, destination - transform.position), Vector3.up) >= 0f ? 1f : -1f;
+        foreach (float a in AvoidAngles)
+        {
+            Vector3 d = Quaternion.Euler(0f, a * side, 0f) * dir;
+            if (PathFree(d, look)) { dir = d; return true; }
+        }
+        return false;
+    }
+
+    bool PathFree(Vector3 dir, float look)
+    {
+        for (float k = look * 0.5f; k <= look + 1e-3f; k += look * 0.5f)
+        {
+            Obb probe = GetObb(transform.position + dir * k);
+            foreach (var b in blockers)
+                if (CombatMath.Overlaps(probe, b.GetObb(), -0.5f)) return false;
+        }
+        return true;
+    }
 
     // Yeni konum bir düşmanla çakışıyor ve adım ona doğruysa hareket yok.
     bool BlockedByEnemy(Vector3 next, Vector3 step)
