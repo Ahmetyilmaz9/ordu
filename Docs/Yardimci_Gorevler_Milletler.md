@@ -1,5 +1,8 @@
 # Diğer milletlerin birlikleri: yapılacaklar
 
+> **Güncel durum ve eksikler (10 Aralık 2026):** `Docs/Yardimci_Gorevler_Eksikler.md`. Bu dosyadaki kurallar geçerli;
+> görev tablolarının bir kısmı tamamlandı.
+
 > **Kime:** Ahmet (Meshy) ve Blender'da çalışan yardımcı (ve onun Claude'u).
 > **Oyun:** "Ordu", 1500–1550 yılları arasında geçen sahra savaşı RTS'i. Unity 6, URP. Askerler VAT ile
 > çiziliyor. Model kuralları `Docs/Modelci_Rehberi.md` dosyasında (Bölüm 1–4). Bu not, yeni milletler için
