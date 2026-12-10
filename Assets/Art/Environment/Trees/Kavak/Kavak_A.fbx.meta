@@ -3,7 +3,12 @@ guid: d2487b958f596ce4fb099413efaa6b85
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Kavak_Atlas
+    second: {fileID: 2100000, guid: 791c992f3431ecb4aa10b489630dfad5, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -3,7 +3,12 @@ guid: 21e97df04d99c724987f4675da6fb566
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cam_Atlas
+    second: {fileID: 2100000, guid: dc93b2d2a30a2a143a72c3a43445cbd7, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

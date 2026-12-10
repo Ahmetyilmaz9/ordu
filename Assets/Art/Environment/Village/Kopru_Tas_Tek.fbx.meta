@@ -3,7 +3,12 @@ guid: b09a6f092208d0c43bb6a1ac961f77d5
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tas_Orgu
+    second: {fileID: 2100000, guid: 37da47596b45f0549843652a9c3753e8, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

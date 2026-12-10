@@ -352,8 +352,8 @@ public class CommandInput : MonoBehaviour
             var line = PathLine(b);
             line.startColor = line.endColor = new Color(1f, 0.85f, 0.2f, 0.8f);
             line.positionCount = plan.Count + 1;
-            line.SetPosition(0, b.transform.position + Vector3.up * 0.3f);
-            for (int k = 0; k < plan.Count; k++) line.SetPosition(k + 1, plan[k].target + Vector3.up * 0.3f);
+            line.SetPosition(0, b.transform.position + Vector3.up * Battalion.OverlayY);
+            for (int k = 0; k < plan.Count; k++) line.SetPosition(k + 1, plan[k].target + Vector3.up * Battalion.OverlayY);
         }
         foreach (var (b, list) in paths)
         {
@@ -361,8 +361,8 @@ public class CommandInput : MonoBehaviour
             var line = PathLine(b);
             line.startColor = line.endColor = new Color(1f, 1f, 1f, 0.6f);
             line.positionCount = list.Count + 1;
-            line.SetPosition(0, b.transform.position + Vector3.up * 0.3f);
-            for (int k = 0; k < list.Count; k++) line.SetPosition(k + 1, list[k] + Vector3.up * 0.3f);
+            line.SetPosition(0, b.transform.position + Vector3.up * Battalion.OverlayY);
+            for (int k = 0; k < list.Count; k++) line.SetPosition(k + 1, list[k] + Vector3.up * Battalion.OverlayY);
         }
     }
 

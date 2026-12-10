@@ -3,7 +3,12 @@ guid: cb3fcf92c4a044f45adccd93fd1b2723
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Kayalar
+    second: {fileID: 2100000, guid: c471b4238da125146b36d5eb73b987af, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

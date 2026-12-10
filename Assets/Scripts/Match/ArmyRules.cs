@@ -4,8 +4,9 @@ using UnityEngine;
 public static class ArmyRules
 {
     public const int Slots = 10;
-    public const float DeployFront = 45f;   // yerleştirme bölgesi haritanın ortasından en az bu kadar uzakta başlar
-    public const float RowGap = 18f; // 3 sıra: 53, 71, 89 m — harita (100) içinde kalır
+    public const float DeployFront = 60f;   // yerleştirme bölgesi haritanın ortasından en az bu kadar uzakta başlar (ordular 120 m arayla)
+    public const float RowGap = 18f; // 3 sıra: 68, 86, 104 m — harita (135) içinde kalır
+    public const float MaxRowWidth = 190f; // başlangıç sırası en fazla bu genişlikte (harita büyüse de diziliş aynı kalsın)
     public const float BattalionGap = 4f;
 
     // Güven sınırı: istemciden gelen ordu. Tip sayısı tutmalı, toplam 1..Slots, tip başına min–max aralığında.

@@ -7,7 +7,8 @@ using UnityEngine;
 [RequireComponent(typeof(NetworkObject))]
 public class Battalion : NetworkBehaviour
 {
-    public const float MapHalfSize = 100f;
+    public const float OverlayY = 0.8f; // yerdeki çizgiler (bölge, menzil, emir yolu) otların (≤ 0,7 m) üstünde
+    public const float MapHalfSize = 135f; // 270 m: hat piyadesi (1,5 m/sn) uçtan uca ~3 dk yürür
     public const int MinLineWidth = 4;
 
     public static readonly List<Battalion> All = new List<Battalion>();

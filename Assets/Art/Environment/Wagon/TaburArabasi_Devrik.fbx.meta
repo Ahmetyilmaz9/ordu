@@ -3,7 +3,12 @@ guid: 83ca3819b2f373740afa5e4e617ca066
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Araba_Atlas
+    second: {fileID: 2100000, guid: a7c5dd8955e04974086d6e4098f4e244, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

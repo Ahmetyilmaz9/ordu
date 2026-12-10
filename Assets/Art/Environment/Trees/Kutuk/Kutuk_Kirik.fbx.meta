@@ -3,7 +3,12 @@ guid: 7edb7dcbac7e883419b9f85e62b0b3cc
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Kutuk_Atlas
+    second: {fileID: 2100000, guid: 23397392295386348ba1fa0a6706a579, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

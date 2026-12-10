@@ -3,7 +3,12 @@ guid: 37923387a4db1544193342c05733f1b2
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mese_Atlas
+    second: {fileID: 2100000, guid: 154b112e413afae429eec9e76d882edb, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -3,7 +3,12 @@ guid: 5acbc990d20746c4090fffb7ba6dabbb
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Koy_Atlas
+    second: {fileID: 2100000, guid: 7cb5c22f0207bad4c8e31c0fffd636eb, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

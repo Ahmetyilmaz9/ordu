@@ -490,10 +490,10 @@ public class BattalionView : MonoBehaviour
             for (int k = 0; k <= steps; k++)
             {
                 float a = Mathf.Lerp(-CombatMath.FireArcDegrees, CombatMath.FireArcDegrees, k / (float)steps) * Mathf.Deg2Rad;
-                points[k] = new Vector3(Mathf.Sin(a) * range, 0.2f, Mathf.Cos(a) * range);
-                if (min > 0f) points[steps + 1 + (steps - k)] = new Vector3(Mathf.Sin(a) * min, 0.2f, Mathf.Cos(a) * min);
+                points[k] = new Vector3(Mathf.Sin(a) * range, Battalion.OverlayY, Mathf.Cos(a) * range);
+                if (min > 0f) points[steps + 1 + (steps - k)] = new Vector3(Mathf.Sin(a) * min, Battalion.OverlayY, Mathf.Cos(a) * min);
             }
-            if (min <= 0f) points[steps + 1] = Vector3.up * 0.2f;
+            if (min <= 0f) points[steps + 1] = Vector3.up * Battalion.OverlayY;
             rangeArc.positionCount = points.Length;
             rangeArc.SetPositions(points);
         }

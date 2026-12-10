@@ -3,7 +3,12 @@ guid: 7c5f087a9d8d2ef448cb75f3cf2d3738
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Sogut_Atlas
+    second: {fileID: 2100000, guid: 73d3853d2d28d3246b466a58598d47dc, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

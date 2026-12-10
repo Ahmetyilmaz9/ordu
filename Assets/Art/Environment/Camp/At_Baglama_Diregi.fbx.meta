@@ -3,7 +3,12 @@ guid: 5b6e8d295e312ac4f84261dd671cf427
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Esya_Atlas
+    second: {fileID: 2100000, guid: 265810363c4c0854e9f7fee057a66c66, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

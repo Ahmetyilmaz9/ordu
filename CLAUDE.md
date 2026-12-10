@@ -43,8 +43,9 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
   kaçarken harita kenarından çıkan bölük sayılmaz. Kaçan ama hâlâ haritada olan bölük
   sayılır (toparlanma şansı var).
 - **Süre dolarsa:** sahada kalan (kaçmayan) asker sayısı çok olan kazanır.
-- Harita boyutu: bir uçtan öbürüne yürüyüş ≈ 2 dk hedefi → harita = bölük hızı × süre.
-  Somut değer M1'de hız ölçülünce hesaplanır.
+- **Harita boyutu (karar 2026-12-10): uçtan uca yürüyüş ≈ 3 dk.** Hat piyadesi 1,5 m/sn → **270 × 270 m**
+  (`Battalion.MapHalfSize = 135`; önceden 200 m ≈ 2 dk). Yerleştirme bölgesi ortadan 60 m'de başlar (ordular 120 m
+  arayla), başlangıç sırası en fazla 190 m geniş (`ArmyRules.MaxRowWidth`, harita büyüse de diziliş aynı).
 
 ### Birim seti
 
@@ -314,7 +315,6 @@ işaret etsin. Maliyeti bugün bir gün, sonra bir ay.
 
 - Kuşatma savaşı olacak mı, yoksa sadece sahra mı
 - Tip başına slot limitlerinin tam değerleri
-- Harita boyutunun somut değeri (yöntem belli, bkz. "Maç akışı" — M1'de ölçülür)
 - **Tabur cengi** — *M4 playtest'inden sonra karar.* v1 hali: yerleştirme fazında
   konan hareketsiz engel hattı, süvari şarjını durdurur, arkasındaki tüfekliyi korur.
   Topçu sistemi gerektirmez. Risk: fazla güçlüyse herkes saklanır, oyun pasifleşir.
@@ -529,6 +529,17 @@ VAT pipeline, minyon modelleri, duman, LOD.
 > bütün bölükler tek paylaşılan `ParticleSystem`'e `Emit` eder (`BattalionView.DeathDust`), asker başına obje
 > yok, FPS etkisi ölçülemeyecek kadar az. Bilerek hafif. **Arazi kararı (kullanıcı, 2026-12-01):** zemin şimdilik
 > düz gri; savaş mekaniği bitince savaş alanı gerçekçi yapılacak — toz rengi/yoğunluğu o zaman ayarlanır.
+> **Görsel harita: yapıldı (2026-12-10, build'de bot maçıyla görüldü).** **Ordu → Harita → Görsel Haritayı Kur**
+> (`Editor/MapBuilder.cs`, tohum sabit) Battle sahnesine `Harita` kurar, eski `Ground` düzlemini siler. 600 × 600 m Terrain
+> (`Art/Environment/Map/Ova_Terrain.asset`); oyun alanı ve çevresi (175 m'ye kadar) **tam düz, y = 0** (zemin seçimi düzlem
+> matematiği, collider yok), dışı tepelere yükselir. 7 zemin katmanı (çimen, kuru ot lekeleri, toprak, yol, tarla, yamaçta
+> kaya, ordugâhta çamur); 7 ot türü Terrain detail (instancing, 110 m; Unity 6'da `InstanceCountMode` şart, yoksa ot çıkmaz);
+> ağaç/çalı/kaya Terrain ağacı (753; koruluklar oyun alanı dışında, yol boyunca kavak, alanda yalnız ufak taş); doğuda köy +
+> yel değirmeni, iki ordugâh (otağ, çadırlar, tabur arabaları); gökyüzü `Gok_Yaz_OgledenSonra.exr` (Panoramic, pozlama 0,25),
+> ortam ışığı sabit üç ton (askerlerin rengi değişmesin), uzak sis 260–900 m. FBX malzemeleri URP Lit kopyalarına bağlandı
+> (`Map/Malzeme`, yaprak/otta alfa kesme). Yerdeki çizgiler `Battalion.OverlayY` = 0,8 m (otların üstünde). FPS bot maçında
+> ort. ~270, en düşük 177 (önce ~330–420). Kestirmeler: ot yukarıdan yıldız gibi görünüyor; güneş yönü ışıkla hizalı değil;
+> iki ordugâh aynı (Osmanlı otağı her millette); **Sahneyi Kur sonrası Harita Kur yeniden çalıştırılmalı** (Ground'u geri koyar).
 > **Çevre assetleri geldi (2026-12-06, projede, sahnede henüz kullanılmıyor).** `Art/Environment/`: Terrain (8 zemin
 > dokusu, 2048, Albedo/Normal/Mask), Grass (8 ot, tek atlas), Trees (meşe, kavak, söğüt, karaçam × 3, kuru ağaç × 2,
 > kütük × 2; LODGroup'lu), Bushes, Rocks, Camp (çadır, otağ, sancak…), Wagon (tabur arabası + devrik), Debris, Decals,

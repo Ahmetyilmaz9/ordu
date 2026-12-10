@@ -36,8 +36,8 @@ public class MatchUI : MonoBehaviour
         lr.positionCount = 4;
         lr.SetPositions(new[]
         {
-            new Vector3(-e, 0.2f, s * near), new Vector3(e, 0.2f, s * near),
-            new Vector3(e, 0.2f, s * e), new Vector3(-e, 0.2f, s * e),
+            new Vector3(-e, Battalion.OverlayY, s * near), new Vector3(e, Battalion.OverlayY, s * near),
+            new Vector3(e, Battalion.OverlayY, s * e), new Vector3(-e, Battalion.OverlayY, s * e),
         });
         return lr;
     }
