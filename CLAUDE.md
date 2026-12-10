@@ -857,7 +857,13 @@ sol el tablosu; `Klipler_UzunYay` ana klipleri; menzil 85), arkebüzcü (billman
 demi-lancer (sipahi modeli, orta-zayıf), komutan, topçu. Border reiver yok (model yok). Testler 84/84, bot maçında
 hatasız (~420 FPS). **Denge sorunlu** (40'ar maç): İngiltere–Habsburg 36–4, İngiltere–Osmanlı 11–29, İngiltere–Fransa
 0–40 (İngiliz komutanı Fransa'ya karşı neredeyse savaşmadan düşüyor). Rakibe göre bu kadar uç sonuç diziliş etkileşimine
-benziyor (Habsburg'daki gibi); sıradaki iş. Varsayılan ordu: 2 billman, 2 uzun yay, arkebüzcü, 2 demi-lancer, kargılı. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
+benziyor (Habsburg'daki gibi); sıradaki iş. Varsayılan ordu: 2 billman, 2 uzun yay, arkebüzcü, 2 demi-lancer, kargılı.
+**Komutan + topçu her millette ayrı arka sırada (2026-12-10).** Sebep: genişliğe göre sıra bölme bazı milletlerde
+topçuyu 3. sıraya (korunur, maç başına ~115 öldürme), bazılarında 2. sıraya (ölür) koyuyordu; İngiltere–Fransa 0–40 buydu.
+`ArmyRules.Layout(..., breakBefore)` + `BackRole`. Sonra 6 eşleşme × 40 (`Tools/Denge/hepsi.sh`): İng–Fr 25–15, İng–Hab
+27–13, İng–Osm 32–8, Fr–Hab 26–14, Fr–Osm 39–1, Osm–Hab 38–2; toplam İngiltere %70, Fransa %67, Osmanlı %39, Habsburg %24;
+güney/kuzey 117–123. **Dengelenmedi**: diziliş tutarlı ama denge değerleri eski dizilişe göre ayarlanmıştı, yeniden
+ayarlanmalı (önce en uç: Fr–Osm, Osm–Hab). (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
 ordularda (2 piyade, 2 yay, 2 tüfek, süvari, kargı) Habsburg 20–0: kompozisyon değerlerden baskın. Sipahi ordunun en
 verimlisi (asker başına 1,6 öldürme). Habsburg değerleri Osmanlı karşılıklarına yaklaştırıldı (disiplin eşit).
 

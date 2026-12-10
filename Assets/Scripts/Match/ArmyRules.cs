@@ -61,7 +61,9 @@ public static class ArmyRules
 
     // Varsayılan diziliş: genişliklere göre soldan sağa, sıra dolunca bir sıra geriye. (x, sıra no)
     // Başlangıç dizilişindeki sıra (soldan sağa, önden arkaya): piyade, yay/arbalet, tüfek, süvari, kargı,
-    // komutan, topçu. Komutan ve topçu böylece arka sıraya kalır.
+    // komutan, topçu. Komutan ve topçu ayrı arka sırada (BackRole); yoksa genişliğe göre bazı milletlerde ikinci
+    // sıraya düşüp erken ölüyor, bazılarında üçüncü sırada korunuyordu (denge testinde 0–40'a varan fark).
+    public const int BackRole = 5;
     public static int RoleOrder(UnitDefinition d)
     {
         if (d.fixedFormation) return 6;
@@ -72,14 +74,16 @@ public static class ArmyRules
         return 0;
     }
 
-    public static Vector2[] Layout(float[] widths, float maxRowWidth)
+    // breakBefore[i]: i. bölük yeni bir sıradan başlar (komutan + topçu her millette ayrı arka sırada).
+    public static Vector2[] Layout(float[] widths, float maxRowWidth, bool[] breakBefore = null)
     {
         var result = new Vector2[widths.Length];
         int row = 0, rowStart = 0;
         float cursor = 0f;
         for (int i = 0; i <= widths.Length; i++)
         {
-            bool full = i < widths.Length && cursor > 0f && cursor + widths[i] > maxRowWidth;
+            bool full = i < widths.Length && cursor > 0f
+                        && (cursor + widths[i] > maxRowWidth || (breakBefore != null && breakBefore[i]));
             if (i == widths.Length || full)
             {
                 // Bu sırayı ortala

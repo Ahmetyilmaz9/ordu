@@ -76,7 +76,11 @@ public class BattalionSpawner : MonoBehaviour
             var def = roster.units[units[i]];
             widths[i] = Mathf.Min(def.defaultWidth, def.soldierCount) * def.slotSpacing;
         }
-        var layout = ArmyRules.Layout(widths, (Battalion.MapHalfSize - 5f) * 2f);
+        var breakBefore = new bool[units.Count];
+        for (int i = 0; i < units.Count; i++)
+            breakBefore[i] = ArmyRules.RoleOrder(roster.units[units[i]]) >= ArmyRules.BackRole
+                             && (i == 0 || ArmyRules.RoleOrder(roster.units[units[i - 1]]) < ArmyRules.BackRole);
+        var layout = ArmyRules.Layout(widths, (Battalion.MapHalfSize - 5f) * 2f, breakBefore);
 
         // Takım 1 karşıdan bakar: x ve z aynalanır, böylece oyuncunun solu yine solu.
         float side = team == 0 ? -1f : 1f;
