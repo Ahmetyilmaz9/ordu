@@ -4,7 +4,7 @@
 > projeye sıfırdan dahil olabilmeli. Kararlar değiştikçe bu dosya güncellenmeli.
 
 **Motor:** Unity 6 LTS · **Render:** URP · **Dil:** C#
-**Durum:** M8a tamamlandı (2026-10-28). Sıradaki: M8b — görsel geçiş.
+**Durum (2026-12-10):** v1 milestone'ları (M0–M9) tamam. v2: dört millet (Osmanlı, Habsburg, Fransa, İngiltere) asimetrik dengede, bot testinde %47–52. Özet: Claude Docs "Ordu — Durum Raporu".
 
 ---
 
