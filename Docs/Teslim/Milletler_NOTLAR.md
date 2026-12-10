@@ -353,7 +353,7 @@ Piyade klipleri Topçu referans modelinde yapıldı (30 fps). Süvari klipleri `
 `Kargi_Uzun` ve `Mizrak_Kisa` yeniden dışa aktarıldı: origin artık **dipten 0,75 m** yukarıda. Eskiden 1,6 m ve 1,0 m'ydi.
 - Neden: bu boydaki askerin omzu 0,80 m'de. Dik kargıda el dipten 1,6 m'ye yetişmiyor; dip yerin 0,8 m altına giriyordu.
 - 0,75 m'de dik beklemede dip yere değiyor. Hazır duruşta kargının 4,25 m'si önde kalıyor.
-- Kargı z -0,75 … +4,25. Kısa mızrak z -0,75 … +2,25.
+- Kargı z -0,75 … +4,25. Kısa mızrak z -0,75 … +2,25. **Görev 3'te kısaltıldı; güncel boylar aşağıda.**
 - Üçgen ve doku değişmedi; yalnızca origin kaydı.
 - Unity'de prefab bu iki FBX'i yeniden almalı.
 
@@ -433,3 +433,72 @@ Gaskon modelinin köşeleri birbirine kaynaklanmamıştı (her üçgen ayrı). �
 Unity'de denenmedi.
 
 **Sıradaki:** Görev 2 (gendarme, Habsburg ağır süvarisi, demi-lancer), Ahmet'in Meshy modelleri gelince. Sonra Görev 5 (akıncı, argoulet, border reiver) ve Görev 6.
+
+---
+
+# Görev 3: kısa silahlar, yürüyüş ve koşu klipleri, süvari modelleri (10 Aralık 2026)
+
+## C. Silah boyları
+`KargiBoy = 3,5 m`, `MizrakBoy = 2,3 m`. Origin yine dipten 0,75 m yukarıda. Sap kalınlığı ve uç boyu değişmedi.
+
+| Silah | Boy | z aralığı | Üçgen |
+|---|---|---|---|
+| `Kargi_Uzun` | 3,5 m | -0,75 … +2,75 | 98 |
+| `Mizrak_Kisa` | 2,3 m | -0,75 … +1,55 | 74 |
+
+- 3,0, 3,5 ve 4,0 m boyları, 4 askerlik sıralarda oyun kamerasından karşılaştırıldı: `Onizleme_Kargi_Boy.png`. Seçilen boy 3,5 m.
+- Kargı klipleri (yeni yürüyüş ve koşu dahil) 3,5 m kargıyla önizlendi.
+- **Yeni silah `Kalkan`** (`Weapons/Kalkan/`): yuvarlak kalkan, 202 üçgen, yarıçap ~0,265 m. Origin tutamakta, tutamak Z ekseni boyunca, kalkanın yüzü +X'e bakıyor. **Sol el** soketine bağlanır: sol elde X parmak, Z başparmak.
+
+## B. Yürüyüş ve koşu klipleri
+Hepsi referans iskelette (`mixamorig:`), 30 fps, yerinde (in place).
+- Yürüyüş: 32 karelik döngü (1,07 sn). Destek ayağının hızı **0,9 m/sn**.
+- Koşu: 20 karelik döngü (0,67 sn). Hız **2,4 m/sn**.
+- Hızlar `Klipler_Temel` Walking/Running ile aynı. Oyunda hareket hızı bu değerlere eşitlenirse ayak kayması olmaz.
+
+| Dosya | Yeni klipler | Silah tutuşu |
+|---|---|---|
+| `Klipler_Kargi` | `Pike_Walk`, `Pike_Run`, `Pike_Walk_Ready`, `Pike_Back` | Yürüyüşte kargı dik, sağ elde. Koşuda çapraz, iki elde, uç önde yukarıda. `Pike_Walk_Ready`: hazır duruşta ağır ilerleme, **0,6 m/sn**. `Pike_Back`: aynı duruşta geri çekilme, 0,6 m/sn. |
+| `Klipler_Arkebuz` | `Arquebus_Walk`, `Arquebus_Run` | Tüfek sağ omuzda, namlu yukarı ve geride. |
+| `Klipler_Teber` | `Halberd_Walk`, `Halberd_Run` | Yürüyüşte omuzda. Koşuda çapraz, iki elde. |
+| `Klipler_IkiElliKilic` | `TwoHand_Walk`, `TwoHand_Run` | Bekleme tutuşu (bıçak omuzda dik). |
+| `Klipler_Arbalet` | `Crossbow_Walk`, `Crossbow_Run` | Yürüyüşte hazır tutuş. Koşuda yayı aşağıda, kalça hizasında. |
+| `Klipler_Kilic` (yeni dosya) | `Sword_Walk`, `Sword_Run`, `SwordShield_Walk`, `SwordShield_Run` | Kılıç sağ elde. Kalkanlılarda `Kalkan` sol elde, göğüs önünde. |
+| `Klipler_UzunYay` | `Longbow_Walk`, `Longbow_Run` | Yay sol elde, uç öne eğik; koşuda uç yere değmiyor. |
+
+- **`GeriYuru` düzeltildi** (`Klipler_Itisme`): önceki teslimde asker aslında ileri yürüyordu. Şimdi geri adımlıyor.
+- El erişim payları (sağ / sol): kargı ve arkebüz yürüyüşünde sol el ~1,6 cm kısa, koşularda 0. `Crossbow_Walk`'ta sol el ~9 cm kısa; bu, mevcut `Crossbow_Idle`'daki eksik payla aynı ve yay gövdesinin altında görünmüyor.
+- `TwoHand_Walk`'ta bıçak başa yakın geçiyor; bekleme klibindeki duruşla aynı.
+
+## A. Süvari modelleri
+Hepsi `Cavalry_Rig` ile aynı iskelette: 31 kemik, aynı adlar, aynı dinlenme pozu, leaf bone yok, kök rot 0 ve ölçek 1 (FBX geri yüklenerek denetlendi). Ölçek Sipahi ile aynı (at gövdesi boyu eşitlendi). Mevcut bütün süvari klipleri doğrudan çalışır: Cavalry_*, Lance_*, SahaKalk ve diğerleri. Mızrak ayrı kalıyor: `Suvari_Mizragi`.
+
+| Model | Üçgen | Doku | Maskede beyaz bölgeler |
+|---|---|---|---|
+| `Fransa_Gendarme` | 5.000 | 2048 | Zambaklı at örtüsü, tüy, binici kumaşı |
+| `Habsburg_AgirSuvari` | 5.000 | 2048 | Tüy, örtü kenarları, binici kumaşı (zırh çoğunlukta) |
+| `Ingiltere_DemiLancer` | 5.000 | 2048 | Eyer örtüsü, kol ve kumaş parçaları |
+| `Osmanli_Akinci` | 5.000 | 2048 | Kaftan, eyer örtüsü, börk tepesi |
+| `Ingiltere_BorderReiver` | 5.000 | 2048 | Gömlek ve kumaş, eyer örtüsü |
+| `Fransa_Argoulet` | 5.000 | 2048 | Gömlek ve kol çizgileri, eyer örtüsü (beyaz at **siyah** bırakıldı) |
+
+- Her klasörde `<Ad>.fbx`, `<Ad>.png` ve `<Ad>_TeamMask.png` var. Maskede beyaz = takım rengi, siyah = metal, deri, ten ve at derisi.
+- Kaynak dokudaki kırmızı ve mavi kumaşlar renk dokusunda kremleştirildi; takım rengini maske veriyor.
+- Meshy modellerinde demi-lancer, reiver ve argoulet binicisinin gövdesi ata göre 70–80° dönüktü. Bel üstü döndürülerek ileri bakar hale getirildi.
+- Akıncı, reiver, demi-lancer ve argoulet atlarının boyu Sipahi bacak aralığına esnetildi. Gendarme ve Habsburg atları örtülü olduğu için yalnızca bacak kemikleri kaydırıldı.
+- Habsburg'un at boynu ve başı daha yüksek; iki kemik elle yerleştirildi.
+- Kontroller:
+  - Sipahi ile yan yana ve oyun kamerasından: `Onizleme_Suvari_Modeller.png`. Takım rengi mavi olarak gösteriliyor.
+  - Her model için klip tablosu: `Onizleme_<Ad>_Klipler.png`. Satırlar: dinlenme, Idle, Walk, Gallop, SwordSwing, Lance_Gallop, Lance_Charge_Hit, SahaKalk, Die. Sol sütunlar 3/4, sağ sütunlar yan görünüş.
+  - Videolar: `Onizleme_<Ad>_{Lance_Gallop,Cavalry_Gallop,SahaKalk}.mp4`.
+  - Ciddi kesişme görülmedi. Örtülü atlarda (gendarme, Habsburg) dörtnalda örtü bacakla birlikte esniyor; örtü kumaş gibi sallanmıyor.
+- Komutan modelleri gelmediği için yapılmadı.
+- **Yapılmadı:** `Klipler_AtliOkcu.fbx` (`Cavalry_HorseArcher_Shot`, `Cavalry_Bow_Idle`). Görevde "ilk aşamada olmadan gelebilir" dendiği için akıncı şimdilik mızrak ve kılıç klipleriyle teslim edildi.
+
+## Önizleme (Görev 3)
+- `Onizleme_Kargi_Boy.png`
+- `Onizleme_Klip_<Klip>.mp4` ve `Onizleme_Klip_<Klip>_Tablo.png`: her yeni yürüyüş ve koşu klibi için. Tabloda üstte 3/4, altta yan görünüş var.
+- `Onizleme_Sira_Yuruyus.png`, `Onizleme_Sira_Kosu.png`: kargı, arkebüz, teber ve iki elli kılıçtan dörder askerlik sıralar, 4 ayrı karede; solda oyun kamerası, sağda çapraz görünüş.
+- `Onizleme_Suvari_Modeller.png`, `Onizleme_<Ad>_Klipler.png` ve süvari videoları.
+
+Unity'de denenmedi.

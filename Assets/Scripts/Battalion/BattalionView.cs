@@ -45,6 +45,10 @@ public class BattalionView : MonoBehaviour
     // Çarpma: asker başına sendeleme/düşme (başlangıç, süre, eğim derecesi; eksi = geriye).
     float[] staggerStart, staggerLen, staggerTilt;
     int[] staggerClip; // sendeleme klibi (varsa eğim yerine oynar)
+    // Adım saati: yürüme/koşu klibi askerin gerçek hızıyla oynar (ayak kaymaz). Klip hızları yardımcının notundan:
+    // yürüme 0,9 m/sn, koşu 2,4 m/sn, geri adım ~0,6 m/sn. Süvari kliplerinin hızı bilinmiyor: normal hızda.
+    const float WalkClipSpeed = 0.9f, RunClipSpeed = 2.4f, BackClipSpeed = 0.6f;
+    float[] gait;
     // Boşluk doldurma: askerin görsel slotu (ölen ön saf askerinin yerine arkadaki geçer).
     int[] vslot;
     int remapAlive = -1, remapWidth = -1;
@@ -160,13 +164,17 @@ public class BattalionView : MonoBehaviour
                 float since = t - lastFire, hit = t - staggerStart[i];
                 bool backward = moved > 0.3f && Vector3.Dot(velocities[i], looks[i] * Vector3.forward) < -0.5f * moved;
                 bool pushing = engaged && groupVelocity.sqrMagnitude > 0.04f; // dövüşürken hat kayıyor: iten ya da itilen
+                bool runClip = routing || battalion.Running.Value || moved > def.walkSpeed * 1.3f;
+                float clipSpeed = backward ? BackClipSpeed : runClip ? RunClipSpeed : WalkClipSpeed;
+                gait[i] += dt * (def.mounted ? 1f : Mathf.Clamp(moved / clipSpeed, 0.5f, 2.2f));
+                float g = gait[i] + phase[i];
                 anim[drawn] = staggerClip[i] >= 0 && hit >= 0f && hit < staggerLen[i] ? vat.Sample(staggerClip[i], hit)
                     : engaged ? vat.Sample(pushing && clipPush >= 0 ? clipPush : clipAttack, t + phase[i])
                     : clipFire >= 0 && since < vat.clips[clipFire].Length(vat.fps) ? vat.Sample(clipFire, since)
                     : clipReload >= 0 && reloading && moved <= 0.3f && vslot[i] < frontRank ? vat.Sample(clipReload, t + phase[i])
-                    : routing && moved > 0.3f && clipFlee >= 0 ? vat.Sample(clipFlee, t + phase[i])
-                    : backward && clipBack >= 0 ? vat.Sample(clipBack, t + phase[i])
-                    : moved > 0.3f ? vat.Sample(routing || battalion.Running.Value || moved > def.walkSpeed * 1.3f ? clipRun : clipWalk, t + phase[i])
+                    : routing && moved > 0.3f && clipFlee >= 0 ? vat.Sample(clipFlee, g)
+                    : backward && clipBack >= 0 ? vat.Sample(clipBack, g)
+                    : moved > 0.3f ? vat.Sample(runClip ? clipRun : clipWalk, g)
                     : breathing && clipGuard >= 0 ? vat.Sample(clipGuard, t + phase[i])
                     : vat.Sample(clipIdle, t + phase[i]);
                 matrices[drawn++] = Matrix4x4.TRS(positions[i], looks[i] * Tilt(i, t), i == banner ? scale * 1.15f : scale);
@@ -247,6 +255,7 @@ public class BattalionView : MonoBehaviour
         staggerLen = new float[count];
         staggerTilt = new float[count];
         staggerClip = new int[count];
+        gait = new float[count];
         vslot = new int[count];
         for (int i = 0; i < count; i++) { vslot[i] = i; staggerStart[i] = -99f; }
         remapAlive = -1;

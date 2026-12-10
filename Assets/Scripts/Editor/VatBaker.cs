@@ -58,6 +58,23 @@ public static class VatBaker
         handPalm = new Vector3(0.9677f, 0f, -0.2523f),
     };
 
+    // Kalkan (yardımcının, 7. parti): sol elde, tutamak boyunca +Z (başparmak), yüzü +X (parmak yönü). Sol el tablosu
+    // HandWL ile aynı nokta; yüz yönü silah X'i (Unity'de (0,1,0)).
+    static Weapon KalkanW => new Weapon
+    {
+        fbx = $"{ModelsDir}Weapons/Kalkan/Kalkan.fbx", bone = "mixamorig:LeftHand", length = 0.53f, grip = -1f, hand = true,
+        handPos = new Vector3(-0.0290f, 0.0650f, 0.0076f),
+        handTip = new Vector3(0.2523f, 0f, 0.9677f),
+        handPalm = new Vector3(0f, 1f, 0f),
+    };
+
+    // Süvari mızrağı (Cavalry_Rig): hand.R'ye dönüşsüz, tutma noktası kemik boyunca 0,0397 m, ölçek 0,72 (3,5 m → 2,52 m).
+    static Weapon LanceW => new Weapon
+    {
+        fbx = $"{ModelsDir}Weapons/Suvari_Mizragi/Suvari_Mizragi.fbx", bone = "hand.R", length = 3.5f * 0.72f, grip = -1f, hand = true,
+        handPos = new Vector3(0f, 0.0397f, 0f), handTip = new Vector3(0f, 0f, 1f), handPalm = new Vector3(0f, 1f, 0f),
+    };
+
     // İki elle tutulan silah: uzun eksen sağ elden sol ele (verilen pozda), origin sağ elde.
     static Weapon TwoHandW(string name, float length, float grip, string clip, float t, Vector3 face) =>
         Ref(new Weapon { fbx = name.EndsWith(".prefab") ? ModelsDir + name : $"{ModelsDir}Weapons/{name}/{name}.fbx", bone = "mixamorig:RightHand", length = length, grip = grip, face = face, toward = "mixamorig:LeftHand" }, clip, t);
@@ -74,7 +91,23 @@ public static class VatBaker
     // Teslim edilen tek dokulu modeller: her materyale aynı doku (yanında _TeamMask.png).
     static Dictionary<string, string> Tex(string pathNoExt) => new() { { "*", ModelsDir + pathNoExt + ".png" } };
 
-    static IEnumerable<Unit> All => Units.Concat(HabsburgUnits).Concat(FransaUnits).Concat(IngiltereUnits);
+    static IEnumerable<Unit> All => Units.Concat(HabsburgUnits).Concat(FransaUnits).Concat(IngiltereUnits).Concat(LancerUnits);
+
+    // Mızraklı ağır süvariler (yardımcının 7. partisi): kendi modelleri, sipahiyle aynı iskelet (Cavalry_Rig). Klipler
+    // mızrak şarjı setinden; ölüm sipahiden (mızrak o klipte kılıç pozunda kalır); çarpışma klipleri ortak.
+    const string MizrakSarji = "Animations/Klipler_MizrakSarji.fbx>", SipahiClip = "Models/Sipahi/Sipahi.fbx>";
+    static (string, string)[] LanceClips => new[]
+    {
+        ("Idle", MizrakSarji + "Lance_Idle"), ("Walk", MizrakSarji + "Lance_Walk"), ("Run", MizrakSarji + "Lance_Gallop"),
+        ("Attack", MizrakSarji + "Lance_Charge_Hit"), ("Die", SipahiClip + "Cavalry_Die"),
+        (VatModel.Stagger, SuvariCarp + "AtSendele"), (VatModel.Rear, SuvariCarp + "SahaKalk"),
+        (VatModel.Back, SuvariCarp + "AtGeriAdim"), (VatModel.Flee, SuvariCarp + "AtPanik"),
+    };
+    static Unit Lancer(string name) => new Unit
+    {
+        asset = name, model = $"{name}/{name}.fbx", clips = LanceClips, weapons = new[] { LanceW }, textures = Tex($"{name}/{name}"),
+    };
+    static readonly Unit[] LancerUnits = { Lancer("Fransa_Gendarme"), Lancer("Habsburg_AgirSuvari"), Lancer("Ingiltere_DemiLancer") };
 
     static readonly Unit[] Units =
     {
@@ -82,11 +115,15 @@ public static class VatBaker
         {
             // Osmanlı azap (kılıç + kalkan). Temel klipler ortak dosyadan, saldırı eski askerin kılıç kombosundan.
             asset = "Test_Piyade", model = "Osmanli_Azap/Osmanli_Azap.fbx",
-            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", "Models/Soldier/Soldier.fbx>Attack"), ("Die", Temel + "Die") }.With(Fight()),
+            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", "Models/Soldier/Soldier.fbx>Attack"), ("Die", Temel + "Die") }
+                .Gait(KilicClip + "SwordShield_Walk", KilicClip + "SwordShield_Run").With(Fight()),
             weapons = new[]
             {
                 W("Sword", "mixamorig:RightHand", 0.9f, 0.08f, Vector3.forward, Vector3.right),
-                W("Shield", "mixamorig:LeftForeArm", 0.6f, 0.5f, Vector3.forward, Vector3.up, new Vector3(0f, 0.06f, 0f)),
+                // Kalkan iki tutuşla: yardımcının kliplerinde (yürüme, koşu, savaş klipleri) yeni kalkan sol elde; eski
+                // bekleme/saldırı/ölüm kliplerinde eski kalkan ön kolda (el bağlamasıyla orada yatay kalıyordu).
+                WithOnly(KalkanW, VatModel.Walk, VatModel.Run, VatModel.Stagger, VatModel.FallRise, VatModel.Guard, VatModel.Back, VatModel.Push, VatModel.Flee),
+                WithOnly(W("Shield", "mixamorig:LeftForeArm", 0.6f, 0.5f, Vector3.forward, Vector3.up, new Vector3(0f, 0.06f, 0f)), VatModel.Idle, VatModel.Attack, VatModel.Die),
             },
             textures = Tex("Osmanli_Azap/Osmanli_Azap"),
         },
@@ -141,17 +178,21 @@ public static class VatBaker
     // yere/yan askere girer): itişte hazır duruş kalır, kaçışta koşu.
     static (string, string)[] Fight(bool pike = false) => pike
         ? new[] { (VatModel.Stagger, Carp + "Sendele"), (VatModel.FallRise, Carp + "DusKalk"), (VatModel.Guard, KargiClip + "Pike_Ready"),
-                  (VatModel.Back, Itis + "GeriYuru") }
+                  (VatModel.Back, KargiClip + "Pike_Back") }
         : new[] { (VatModel.Stagger, Carp + "Sendele"), (VatModel.FallRise, Carp + "DusKalk"), (VatModel.Guard, Itis + "SavasDurusu"),
                   (VatModel.Back, Itis + "GeriYuru"), (VatModel.Push, Itis + "Itis"), (VatModel.Flee, Itis + "PanikKos") };
     static (string, string)[] With(this (string, string)[] a, (string, string)[] b) => a.Concat(b).ToArray();
+    // Silahla yürüme ve koşma (yardımcının 7. partisi): temel silahsız yürüyüşün yerine, silah taşınarak.
+    static (string, string)[] Gait(this (string, string)[] a, string walk, string run) =>
+        a.Select(c => c.Item1 == VatModel.Walk ? (c.Item1, walk) : c.Item1 == VatModel.Run ? (c.Item1, run) : c).ToArray();
+    const string KilicClip = "Animations/Klipler_Kilic.fbx>";
 
     // Görsel boy (savaş menzilini etkilemez). Gerçek kargı 5 m, ama 1,70 m'lik iri kafalı askerin yanında çok uzun
-    // duruyordu (kullanıcı, 2026-12-10). Mesh orantılı küçülür; yardımcı bu boyda yeni model yapınca o kullanılacak.
+    // duruyordu (kullanıcı, 2026-12-10). Yardımcı bu boyda yeni model yaptı (sap ve uç aynı kalınlıkta, ölçek 1).
     const float KargiBoy = 3.5f, MizrakBoy = 2.3f;
 
     // Kargı seti: hazır duruş (iki elle alçak) ve itme; silah yardımcının sağ el bağlamasıyla (origin dipten 0,75 m).
-    static (string, string)[] PikeClips => new[] { ("Idle", KargiClip + "Pike_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"),
+    static (string, string)[] PikeClips => new[] { ("Idle", KargiClip + "Pike_Idle"), ("Walk", KargiClip + "Pike_Walk"), ("Run", KargiClip + "Pike_Run"),
         ("Attack", KargiClip + "Pike_Attack"), ("Die", Temel + "Die") };
     // Arkebüz iki tutuşla: nişan ve ateşte iki elle (ateş pozunda sağ elden sol ele, namlu hedefe); öbür kliplerde
     // yardımcının sağ el bağlamasıyla (beklemede dik, namlu yukarı). Her klipte yalnız biri görünür.
@@ -163,7 +204,7 @@ public static class VatBaker
     };
     static Weapon WithOnly(Weapon w, params string[] clips) { w.onlyIn = clips; return w; }
     // Arkebüz: bekleme yardımcının (namlu yukarı), yürüyüş/nişan/ateş tüfeklinin.
-    static (string, string)[] ArkebuzClips => new[] { ("Idle", ArkebuzClip + "Arquebus_Idle"), ("Walk", MusketClip + "Walk"), ("Run", MusketClip + "Run"),
+    static (string, string)[] ArkebuzClips => new[] { ("Idle", ArkebuzClip + "Arquebus_Idle"), ("Walk", ArkebuzClip + "Arquebus_Walk"), ("Run", ArkebuzClip + "Arquebus_Run"),
         ("Attack", MusketClip + "Attack"), ("Fire", MusketClip + "Fire"), ("Die", Temel + "Die") };
     const string SoldierClip = "Models/Soldier/Soldier.fbx>", MusketClip = "Models/Musketeer/Musketeer.fbx>";
 
@@ -173,7 +214,8 @@ public static class VatBaker
         new Unit
         {
             asset = "Habsburg_Landsknecht", model = "Habsburg_Landsknecht/Habsburg_Landsknecht.fbx",
-            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", SoldierClip + "Attack"), ("Die", Temel + "Die") }.With(Fight()),
+            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", SoldierClip + "Attack"), ("Die", Temel + "Die") }
+                .Gait(KilicClip + "Sword_Walk", KilicClip + "Sword_Run").With(Fight()),
             weapons = new[] { W("Katzbalger", "mixamorig:RightHand", 0.83f, 0.12f, Vector3.forward, Vector3.right) },
             textures = Tex("Habsburg_Landsknecht/Habsburg_Landsknecht"),
         },
@@ -187,7 +229,8 @@ public static class VatBaker
         new Unit
         {
             asset = "Habsburg_Doppelsoldner", model = "Habsburg_Doppelsoldner/Habsburg_Doppelsoldner.fbx",
-            clips = new[] { ("Idle", IkiElli + "TwoHand_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", IkiElli + "TwoHand_Attack"), ("Die", Temel + "Die") }.With(Fight()),
+            clips = new[] { ("Idle", IkiElli + "TwoHand_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", IkiElli + "TwoHand_Attack"), ("Die", Temel + "Die") }
+                .Gait(IkiElli + "TwoHand_Walk", IkiElli + "TwoHand_Run").With(Fight()),
             weapons = new[] { HandW("Zweihander", 1.71f) },
             textures = Tex("Habsburg_Doppelsoldner/Habsburg_Doppelsoldner"),
         },
@@ -195,7 +238,8 @@ public static class VatBaker
         {
             asset = "Habsburg_Arbaletci", model = "Habsburg_Arbaletci/Habsburg_Arbaletci.fbx",
             clips = new[] { ("Idle", Arbalet + "Crossbow_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"),
-                            ("Fire", Arbalet + "Crossbow_Aim_Fire"), ("Reload", Arbalet + "Crossbow_Reload"), ("Die", Temel + "Die") }.With(Fight()),
+                            ("Fire", Arbalet + "Crossbow_Aim_Fire"), ("Reload", Arbalet + "Crossbow_Reload"), ("Die", Temel + "Die") }
+                .Gait(Arbalet + "Crossbow_Walk", Arbalet + "Crossbow_Run").With(Fight()),
             weapons = new[] { HandW("Arbalet", 1.04f) },
             textures = Tex("Habsburg_Arbaletci/Habsburg_Arbaletci"),
         },
@@ -214,7 +258,8 @@ public static class VatBaker
         new Unit
         {
             asset = "Fransa_Aventurier", model = "Fransa_Aventurier/Fransa_Aventurier.fbx",
-            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", SoldierClip + "Attack"), ("Die", Temel + "Die") }.With(Fight()),
+            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", SoldierClip + "Attack"), ("Die", Temel + "Die") }
+                .Gait(KilicClip + "Sword_Walk", KilicClip + "Sword_Run").With(Fight()),
             weapons = new[] { W("Sword", "mixamorig:RightHand", 0.9f, 0.08f, Vector3.forward, Vector3.right) }, // kalkansız: ucuz
             textures = Tex("Fransa_Aventurier/Fransa_Aventurier"),
         },
@@ -229,7 +274,8 @@ public static class VatBaker
         {
             asset = "Fransa_Arbaletci", model = "Fransa_Arbaletci/Fransa_Arbaletci.fbx",
             clips = new[] { ("Idle", Arbalet + "Crossbow_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"),
-                            ("Fire", Arbalet + "Crossbow_Aim_Fire"), ("Reload", Arbalet + "Crossbow_Reload"), ("Die", Temel + "Die") }.With(Fight()),
+                            ("Fire", Arbalet + "Crossbow_Aim_Fire"), ("Reload", Arbalet + "Crossbow_Reload"), ("Die", Temel + "Die") }
+                .Gait(Arbalet + "Crossbow_Walk", Arbalet + "Crossbow_Run").With(Fight()),
             weapons = new[] { HandW("Arbalet", 1.04f) },
             textures = Tex("Fransa_Arbaletci/Fransa_Arbaletci"),
         },
@@ -251,7 +297,8 @@ public static class VatBaker
         new Unit
         {
             asset = "Ingiltere_Billman", model = "Ingiltere_Billman/Ingiltere_Billman.fbx",
-            clips = new[] { ("Idle", TeberClip + "Halberd_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", TeberClip + "Halberd_Attack"), ("Die", Temel + "Die") }.With(Fight()),
+            clips = new[] { ("Idle", TeberClip + "Halberd_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", TeberClip + "Halberd_Attack"), ("Die", Temel + "Die") }
+                .Gait(TeberClip + "Halberd_Walk", TeberClip + "Halberd_Run").With(Fight()),
             weapons = new[] { HandW("Teber", 2.27f) },
             textures = Tex("Ingiltere_Billman/Ingiltere_Billman"),
         },
@@ -266,7 +313,8 @@ public static class VatBaker
         {
             asset = "Ingiltere_UzunYayOkcusu", model = "Ingiltere_UzunYayOkcusu/Ingiltere_UzunYayOkcusu.fbx",
             clips = new[] { ("Idle", UzunYay + "Longbow_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"),
-                            ("Fire", UzunYay + "Longbow_Draw_Fire"), ("Die", Temel + "Die") }.With(Fight()),
+                            ("Fire", UzunYay + "Longbow_Draw_Fire"), ("Die", Temel + "Die") }
+                .Gait(UzunYay + "Longbow_Walk", UzunYay + "Longbow_Run").With(Fight()),
             weapons = new[] { HandWL("Uzun_Yay", 1.93f) },
             textures = Tex("Ingiltere_UzunYayOkcusu/Ingiltere_UzunYayOkcusu"),
         },
@@ -318,7 +366,7 @@ public static class VatBaker
     }
 
     // Kendi modeli olmayan birimler başka birimin VAT'ını kullanır (komutan = sipahi modeli, büyük bayrakla ayrışır).
-    static readonly (string unit, string vatOf)[] Shared = { ("Komutan", "Sipahi"), ("Habsburg_AgirSuvari", "Sipahi"), ("Fransa_Gendarme", "Sipahi"), ("Ingiltere_DemiLancer", "Sipahi") }; // shortcut: ağır süvari, gendarme ve demi-lancer modeli yok
+    static readonly (string unit, string vatOf)[] Shared = { ("Komutan", "Sipahi") }; // shortcut: komutan modelleri yok
 
     public static void LinkShared()
     {

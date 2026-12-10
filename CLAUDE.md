@@ -69,7 +69,16 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
     aynı adlı kemiklerin yerel konum/dönüşünü kopyalar. Oyunda: çarpmada klip (yoksa eğim), nefeslenirken savaş duruşu,
     cepheye dönük geri adımda geri yürüme, hat kayarken dövüşenler itişme, kaçarken panik koşusu. Arkebüz gerçek modeli
     iki tutuşla (`Weapon.onlyIn`): nişan/ateşte iki elle, öbür kliplerde sağ el bağlamasıyla dik (`Klipler_Arkebuz`
-    bekleme). Kargı/mızrak origin'i dipten 0,75 m (yardımcı değiştirdi), sağ el bağlaması. Görsel boy `VatBaker.KargiBoy` 3,5 m / `MizrakBoy` 2,3 m (5 m chibi askerin yanında çok uzundu, kullanıcı; mesh orantılı ölçekli, yardımcıdan bu boyda yeni model istendi). Yardımcının sıradaki listesi: `Docs/Yardimci_Gorevler_Suvari_Yuruyus.md` (süvari modelleri, silahla yürüme/koşma, kısa kargı). Gaskon, Tudor okçu ve Fransız
+    bekleme). Kargı/mızrak origin'i dipten 0,75 m (yardımcı değiştirdi), sağ el bağlaması. Görsel boy `VatBaker.KargiBoy` 3,5 m / `MizrakBoy` 2,3 m (5 m chibi askerin yanında çok uzundu, kullanıcı); yardımcının
+    7. partisinde bu boyda yeni modeller geldi (ölçek 1).
+  - *7. parti (2026-12-11):* silahla yürüme/koşma (`.Gait(...)`: kargı, arkebüz, teber, iki elli kılıç, arbalet, kılıç,
+    kılıç-kalkan, uzun yay; kargılı geri yürüme `Pike_Back`). Azap kalkanı iki tutuşla: yeni `Kalkan` sol elde (yardımcı
+    klipleri), eski kalkan ön kolda (bekleme/saldırı/ölüm). Gendarme, Habsburg ağır süvari, demi-lancer kendi modelleriyle
+    (`LancerUnits`: mızrak şarjı klipleri, `LanceW` = `Suvari_Mizragi` hand.R dönüşsüz ×0,72); `Shared`'da yalnız komutan
+    kaldı. Akıncı, border reiver, argoulet modelleri `Assets/Art/Models`'ta ama birim olarak oyunda yok (statları ve kılıç
+    bağlaması yok). Adım saati: piyade yürüme/koşu klibi askerin hızıyla oynar (`BattalionView.gait`, klip hızı yürüme
+    0,9, koşu 2,4, geri 0,6 m/sn; ×0,5–2,2), süvari normal hızda. Bilinen: Habsburg ağır süvarisinde zırh baskın, takım
+    rengi neredeyse yalnız tüyde. Komutan modelleri ve atlı okçu klibi gelmedi. Yardımcının sıradaki listesi: `Docs/Yardimci_Gorevler_Suvari_Yuruyus.md` (süvari modelleri, silahla yürüme/koşma, kısa kargı). Gaskon, Tudor okçu ve Fransız
     arbaletçi sadeleşti (Gaskon VAT 181 → 59 MB). Toplam VAT 722 → 936 MB (git dışı). Not: `VatBaker.Preview` batch
     modda süvari kliplerini görüntüde göstermiyor (pişen mesh doğru: ölçüldü).
   - *Asker davranışı (yalnız görsel):* ölen askerin yerini aynı filede arkadaki alır (`RemapSlots`; kama hariç; atıcılar
