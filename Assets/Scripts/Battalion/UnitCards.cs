@@ -18,7 +18,7 @@ public class UnitCards : MonoBehaviour
     GUIStyle small;
 
     // Kartların üstündeki tıklama sahaya geçmesin.
-    public static bool BlocksPointer(Vector2 screen) => panel.Contains(screen);
+    public static bool BlocksPointer(Vector2 screen) => panel.Contains(screen) || Minimap.BlocksPointer(screen);
 
     void Awake()
     {
@@ -28,6 +28,7 @@ public class UnitCards : MonoBehaviour
 
     void OnGUI()
     {
+        Minimap.Draw();
         own.Clear();
         foreach (var b in Battalion.All) if (b.IsOwner) own.Add(b);
         if (own.Count == 0) { panel = Rect.zero; return; }

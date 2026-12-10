@@ -5,7 +5,7 @@ using UnityEngine;
 [RequireComponent(typeof(Battalion))]
 public class BattalionView : MonoBehaviour
 {
-    static readonly Color[] TeamColors = { new Color(0.2f, 0.45f, 1f), new Color(1f, 0.3f, 0.25f) };
+    public static readonly Color[] TeamColors = { new Color(0.2f, 0.45f, 1f), new Color(1f, 0.3f, 0.25f) };
     static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), BaseMapId = Shader.PropertyToID("_BaseMap");
     static GUIStyle labelStyle;
 

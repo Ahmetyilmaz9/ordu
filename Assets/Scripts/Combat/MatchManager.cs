@@ -3,7 +3,7 @@ using UnityEngine;
 
 public enum MatchPhase : byte { Waiting, ArmySelect, Deploy, Battle, Ended }
 
-// Maç akışı (sunucu): iki takım → ordu kurma (90 sn) → gizli yerleştirme (60 sn) → savaş (15 dk) → sonuç.
+// Maç akışı (sunucu): iki takım → ordu kurma (90 sn) → gizli yerleştirme (60 sn) → savaş (25 dk) → sonuç.
 // İki taraf da hazırsa süre beklenmez. Zafer: rakibin sahada bölüğü kalmayınca (imha olan ya da
 // kenardan kaçan gitmiş sayılır); süre dolunca kaçmayan bölüklerdeki asker sayısı çok olan kazanır.
 public class MatchManager : NetworkBehaviour
@@ -20,7 +20,7 @@ public class MatchManager : NetworkBehaviour
     [SerializeField] UnitRoster roster;
     [SerializeField] float armySelectSeconds = 90f;
     [SerializeField] float deploySeconds = 60f;
-    [SerializeField] float matchDurationSeconds = 15f * 60f;
+    [SerializeField] float matchDurationSeconds = 25f * 60f; // büyük harita: önce keşif, sonra savaş
 
     public readonly NetworkVariable<MatchPhase> Phase = new NetworkVariable<MatchPhase>();
     public readonly NetworkVariable<double> PhaseEndTime = new NetworkVariable<double>(); // sunucu zamanı

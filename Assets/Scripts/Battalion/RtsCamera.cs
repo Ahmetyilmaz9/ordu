@@ -10,14 +10,21 @@ public class RtsCamera : MonoBehaviour
     [SerializeField] float panSpeed = 60f;      // m/sn (90 m mesafede; uzaklaştıkça hızlanır)
     [SerializeField] float rotateSpeed = 90f;   // derece/sn
     [SerializeField] float minDistance = 15f;
-    [SerializeField] float maxDistance = 220f;
+    [SerializeField] float maxDistance = 420f;
     [SerializeField] float edgePixels = 8f;
 
-    Vector3 pivot = new Vector3(0f, 0f, -55f);
+    Vector3 pivot = new Vector3(0f, 0f, -(ArmyRules.DeployFront + 40f));
     float yaw, pitch = 50f, distance = 90f;
     bool teamApplied;
 
-    void Awake() => Instance = this;
+    public Vector3 Pivot => pivot;
+    public float Distance => distance;
+
+    void Awake()
+    {
+        Instance = this;
+        if (TryGetComponent(out Camera cam)) cam.farClipPlane = 2500f; // 800 m alan + uzak tepeler
+    }
 
     public void Focus(Vector3 worldPoint) => pivot = new Vector3(worldPoint.x, 0f, worldPoint.z);
 
@@ -85,7 +92,7 @@ public class RtsCamera : MonoBehaviour
         if (match.LocalTeam == 1)
         {
             yaw = 180f;
-            pivot = new Vector3(0f, 0f, 55f);
+            pivot = new Vector3(0f, 0f, ArmyRules.DeployFront + 40f);
         }
     }
 }

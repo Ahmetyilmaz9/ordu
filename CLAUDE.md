@@ -38,14 +38,18 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
 - **Hazırlık ~2,5 dk** (savaş süresinden ayrı): ordu kurma ~90 sn + yerleştirme ~60 sn.
   İki oyuncu da hazırsa süre beklenmeden geçilir.
 - **Yerleştirme fazı:** her oyuncu sadece kendi bölgesine dizer, rakibin dizilişini görmez.
-- **Savaş 15 dk.**
+- **Savaş 25 dk** (büyük harita: önce keşif; 2026-12-10, önce 15 dk).
 - **Zafer:** rakibin sahada savaşabilir bölüğü kalmayınca kazanırsın. İmha olan ya da
   kaçarken harita kenarından çıkan bölük sayılmaz. Kaçan ama hâlâ haritada olan bölük
   sayılır (toparlanma şansı var).
 - **Süre dolarsa:** sahada kalan (kaçmayan) asker sayısı çok olan kazanır.
-- **Harita boyutu (karar 2026-12-10): uçtan uca yürüyüş ≈ 3 dk.** Hat piyadesi 1,5 m/sn → **270 × 270 m**
-  (`Battalion.MapHalfSize = 135`; önceden 200 m ≈ 2 dk). Yerleştirme bölgesi ortadan 60 m'de başlar (ordular 120 m
-  arayla), başlangıç sırası en fazla 190 m geniş (`ArmyRules.MaxRowWidth`, harita büyüse de diziliş aynı).
+- **Harita boyutu (karar 2026-12-10, kullanıcı): Total War gibi büyük, oyuncuya manevra ve taktik özgürlüğü.**
+  **800 × 800 m** (`Battalion.MapHalfSize = 400`; hat piyadesi uçtan uca ~9 dk). Ordular birbirini **gözcüyle bulur**:
+  yerleştirme bölgesi ortadan 150 m'de başlar (ordular ≥ 300 m arayla, görüş 60–90 m → başta kimse kimseyi görmez),
+  bölge kenara (395) kadar derin ve tam genişlik. Başlangıç sırası en fazla 190 m (`ArmyRules.MaxRowWidth`). Sol altta
+  mini harita (`Minimap`, kendi bölüklerin + gördüğün düşman + kamera çerçevesi, tıkla kamerayı götür). Kamera en fazla
+  420 m uzaklaşır. Bot görmediği düşmanı arar: son gördüğü yer, yoksa rakip bölgenin önü, sonra rakip yarıda rastgele.
+  (Ara adım aynı gün 270 m'ydi.) **Denge bu boyutta ölçülmedi.**
 
 ### Birim seti
 
@@ -530,15 +534,16 @@ VAT pipeline, minyon modelleri, duman, LOD.
 > yok, FPS etkisi ölçülemeyecek kadar az. Bilerek hafif. **Arazi kararı (kullanıcı, 2026-12-01):** zemin şimdilik
 > düz gri; savaş mekaniği bitince savaş alanı gerçekçi yapılacak — toz rengi/yoğunluğu o zaman ayarlanır.
 > **Görsel harita: yapıldı (2026-12-10, build'de bot maçıyla görüldü).** **Ordu → Harita → Görsel Haritayı Kur**
-> (`Editor/MapBuilder.cs`, tohum sabit) Battle sahnesine `Harita` kurar, eski `Ground` düzlemini siler. 600 × 600 m Terrain
-> (`Art/Environment/Map/Ova_Terrain.asset`); oyun alanı ve çevresi (175 m'ye kadar) **tam düz, y = 0** (zemin seçimi düzlem
+> (`Editor/MapBuilder.cs`, tohum sabit) Battle sahnesine `Harita` kurar, eski `Ground` düzlemini siler. 2 × 2 km Terrain
+> (`Art/Environment/Map/Ova_Terrain.asset`); oyun alanı (400) ve çevresi (520 m'ye kadar) **tam düz, y = 0** (zemin seçimi düzlem
 > matematiği, collider yok), dışı tepelere yükselir. 7 zemin katmanı (çimen, kuru ot lekeleri, toprak, yol, tarla, yamaçta
-> kaya, ordugâhta çamur); 7 ot türü Terrain detail (instancing, 110 m; Unity 6'da `InstanceCountMode` şart, yoksa ot çıkmaz);
-> ağaç/çalı/kaya Terrain ağacı (753; koruluklar oyun alanı dışında, yol boyunca kavak, alanda yalnız ufak taş); doğuda köy +
+> kaya, ordugâhta çamur); 7 ot türü Terrain detail (instancing, 140 m; Unity 6'da `InstanceCountMode` şart, yoksa ot çıkmaz;
+> yardımcının öbekleri kesişen kart = yukarıdan yıldız, o yüzden `Tuft()` kartları ayırıp rastgele açı/kayma/eğimle
+> dağınık öbek kurar → `Map/Ot/*_Dagink.prefab`); ağaç/çalı/kaya Terrain ağacı (5689; koruluklar oyun alanı dışında, yol boyunca kavak, alanda yalnız ufak taş); doğuda köy +
 > yel değirmeni, iki ordugâh (otağ, çadırlar, tabur arabaları); gökyüzü `Gok_Yaz_OgledenSonra.exr` (Panoramic, pozlama 0,25),
-> ortam ışığı sabit üç ton (askerlerin rengi değişmesin), uzak sis 260–900 m. FBX malzemeleri URP Lit kopyalarına bağlandı
+> ortam ışığı sabit üç ton (askerlerin rengi değişmesin), uzak sis 450–1500 m, dış halkada ufku kapatan tepeler, kamera uzak düzlemi 2500 m. FBX malzemeleri URP Lit kopyalarına bağlandı
 > (`Map/Malzeme`, yaprak/otta alfa kesme). Yerdeki çizgiler `Battalion.OverlayY` = 0,8 m (otların üstünde). FPS bot maçında
-> ort. ~270, en düşük 177 (önce ~330–420). Kestirmeler: ot yukarıdan yıldız gibi görünüyor; güneş yönü ışıkla hizalı değil;
+> ort. ~280, en düşük 202. Kestirmeler: yukarıdan otun bittiği sınır (140 m) çizgi gibi seçiliyor; güneş yönü ışıkla hizalı değil;
 > iki ordugâh aynı (Osmanlı otağı her millette); **Sahneyi Kur sonrası Harita Kur yeniden çalıştırılmalı** (Ground'u geri koyar).
 > **Çevre assetleri geldi (2026-12-06, projede, sahnede henüz kullanılmıyor).** `Art/Environment/`: Terrain (8 zemin
 > dokusu, 2048, Albedo/Normal/Mask), Grass (8 ot, tek atlas), Trees (meşe, kavak, söğüt, karaçam × 3, kuru ağaç × 2,
