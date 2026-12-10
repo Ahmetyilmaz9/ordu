@@ -26,10 +26,10 @@ MonoBehaviour:
   formationChangeTime: 4.5
   transitionSpeedFactor: 0.4
   meleeAttack: 32
-  meleeDefense: 32
+  meleeDefense: 34
   weaponDamage: 25
   armorPiercing: 6
-  armor: 21
+  armor: 30
   hitPoints: 100
   mounted: 0
   bonusVsMounted: 0

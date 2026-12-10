@@ -347,7 +347,7 @@ public static class OrduMenu
             d.walkSpeed = 1.6f; d.runSpeed = 4.2f; d.acceleration = 1.6f; // hafif
             d.meleeAttack = 15f; d.meleeDefense = 10f; d.weaponDamage = 15f; d.armorPiercing = 0f; d.armor = 10f; // yakında çaresiz
             d.discipline = 0.7f; d.chargeImpact = 0.03f;
-            d.range = 70f; d.reloadTime = 3f; d.shootingRanks = 0; d.missileSpeed = 40f;   // sürekli, ok ~2 sn uçar
+            d.range = 78f; d.reloadTime = 3f; d.shootingRanks = 0; d.missileSpeed = 40f;   // kompozit yay: uzun yayın (85) altında; sürekli, ok ~2 sn uçar
             d.missileAccuracy = 0.12f; d.missileDamage = 22f; d.missileArmorPiercing = 0f; // zayıf, zırhta erir
         }),
         ("Tufekli", d =>
@@ -421,14 +421,14 @@ public static class OrduMenu
         {
             d.unitId = "landsknecht"; d.displayName = "Landsknecht"; d.factionId = "habsburg";
             d.walkSpeed = 1.5f; d.runSpeed = 4f; d.acceleration = 1.5f;
-            d.meleeAttack = 32f; d.meleeDefense = 32f; d.weaponDamage = 25f; d.armorPiercing = 6f; d.armor = 21f; // azaptan biraz iyi silah, moral aynı
+            d.meleeAttack = 32f; d.meleeDefense = 34f; d.weaponDamage = 25f; d.armorPiercing = 6f; d.armor = 30f; // zırhlı paralı asker: oka dayanıklı (800 m haritada yaklaşma ateş altında)
             d.discipline = 0.9f; d.chargeImpact = 0.05f;
         }),
         ("Habsburg_LandsknechtKargili", d =>
         {
             d.unitId = "landsknecht_kargili"; d.displayName = "Landsknecht Kargılı"; d.factionId = "habsburg";
             d.soldierCount = 180; d.defaultWidth = 30;
-            d.walkSpeed = 1.3f; d.runSpeed = 3.4f; d.acceleration = 1.2f;
+            d.walkSpeed = 1.4f; d.runSpeed = 3.5f; d.acceleration = 1.2f;
             d.meleeAttack = 25f; d.meleeDefense = 40f; d.weaponDamage = 28f; d.armorPiercing = 8f; d.armor = 35f;
             d.bonusVsMounted = 28f; d.chargeImpact = 0.02f;
             d.antiChargeFront = 0.8f; // oyundaki en iyi kargı (azap mızraklı 0,7)
@@ -441,7 +441,7 @@ public static class OrduMenu
             d.walkSpeed = 1.4f; d.runSpeed = 3.9f; d.acceleration = 1.4f;
             d.meleeAttack = 18f; d.meleeDefense = 15f; d.weaponDamage = 18f; d.armorPiercing = 2f; d.armor = 20f;
             d.discipline = 0.9f; d.chargeImpact = 0.03f;
-            d.range = 65f; d.reloadTime = 6f; d.shootingRanks = 0; d.missileSpeed = 55f; // yavaş doldurur (okçu 3 sn)
+            d.range = 65f; d.reloadTime = 5f; d.shootingRanks = 0; d.missileSpeed = 55f; // yavaş doldurur (okçu 3 sn)
             d.missileAccuracy = 0.15f; d.missileDamage = 24f; d.missileArmorPiercing = 20f;  // zırh deler
         }),
         ("Habsburg_IspanyolArkebuzcu", d =>
@@ -480,7 +480,7 @@ public static class OrduMenu
             d.unitId = "aventurier"; d.displayName = "Aventurier"; d.factionId = "fransa";
             d.soldierCount = 120; d.defaultWidth = 24;                   // zayıf ama kalabalık
             d.walkSpeed = 1.5f; d.runSpeed = 4.1f; d.acceleration = 1.5f;
-            d.meleeAttack = 25f; d.meleeDefense = 23f; d.weaponDamage = 23f; d.armorPiercing = 4f; d.armor = 15f;
+            d.meleeAttack = 25f; d.meleeDefense = 23f; d.weaponDamage = 23f; d.armorPiercing = 4f; d.armor = 20f;
             d.discipline = 0.8f; d.chargeImpact = 0.05f;
         }),
         ("Fransa_IsvicreliKargili", d =>
@@ -530,7 +530,7 @@ public static class OrduMenu
         {
             d.unitId = "billman"; d.displayName = "Billman"; d.factionId = "ingiltere";
             d.walkSpeed = 1.5f; d.runSpeed = 4f; d.acceleration = 1.5f;
-            d.meleeAttack = 27f; d.meleeDefense = 28f; d.weaponDamage = 25f; d.armorPiercing = 12f; d.armor = 20f; // teber zırh deler
+            d.meleeAttack = 24f; d.meleeDefense = 25f; d.weaponDamage = 25f; d.armorPiercing = 12f; d.armor = 20f; // teber zırh deler; hat okçuların arkasında zayıf
             d.bonusVsMounted = 12f;                                          // kanca atlıyı indirir
             d.discipline = 1.0f; d.chargeImpact = 0.05f;
         }),
@@ -570,7 +570,7 @@ public static class OrduMenu
             d.unitId = "demi_lancer"; d.displayName = "Demi-lancer"; d.factionId = "ingiltere";
             d.soldierCount = 50; d.defaultWidth = 10; d.slotSpacing = 2f;
             d.walkSpeed = 3f; d.runSpeed = 8f; d.acceleration = 2.8f; d.staminaDrainPerSec = 1f / 30f;
-            d.meleeAttack = 36f; d.meleeDefense = 26f; d.weaponDamage = 30f; d.armorPiercing = 9f; d.armor = 34f; // orta, zayıf
+            d.meleeAttack = 33f; d.meleeDefense = 25f; d.weaponDamage = 30f; d.armorPiercing = 9f; d.armor = 34f; // orta, zayıf
             d.mounted = true; d.discipline = 1.0f;
             d.chargeImpact = 0.13f;
             d.soldierScale = 1.1f; d.sightRange = 80f;

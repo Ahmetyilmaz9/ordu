@@ -38,7 +38,7 @@ MonoBehaviour:
   discipline: 0.9
   sightRange: 60
   range: 65
-  reloadTime: 6
+  reloadTime: 5
   missileAccuracy: 0.15
   missileDamage: 24
   missileArmorPiercing: 20

@@ -61,7 +61,11 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
   **Denge, 800 m + arazi (2026-12-10, 240 maç, `Tools/Denge/hepsi.sh arazi`):** İngiltere %73, Osmanlı %49, Fransa %48,
   Habsburg %29 (eski haritada 47–52). İng–Hab 33–7, İng–Fr 28–12, Osm–İng 13–27. Taraf eşit (121/119), medyan maç 402 sn.
   Muhtemel sebep: uzun yürüyüşte uzun yay (85 m) çok salvo atıyor; Habsburg'un kısa menzilli ateşi geride kalıyor.
-  Henüz ayar yapılmadı. Mini harita tepe (açık) ve ormanı (koyu) gösterir.
+  **Ayar (3 tur, son hâli 3. tur):** Habsburg landsknecht zırh 21 → 30, savunma 32 → 34; Habsburg kargılı yürüme 1,3 → 1,4;
+  Habsburg arbaletçi doldurma 6 → 5 sn; İngiliz billman 27/28 → 24/25; demi-lancer saldırı 36 → 33, savunma 26 → 25;
+  Osmanlı okçu menzili 70 → 78 (kompozit yay, uzun yayın altında); Fransız aventurier zırh 15 → 20. Uzun yaya dokunulmadı.
+  Sonuç: **İngiltere %56, Osmanlı %54, Fransa %50, Habsburg %40** (Hab–İng 11–29 hâlâ açık). Kullanıcı kararı: bot
+  testiyle ayar burada durdu; bundan sonra arkadaşlarıyla gerçek oyundan gelen geri bildirimle ayarlanacak. Mini harita tepe (açık) ve ormanı (koyu) gösterir.
 
 ### Birim seti
 

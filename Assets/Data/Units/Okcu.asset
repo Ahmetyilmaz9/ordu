@@ -37,7 +37,7 @@ MonoBehaviour:
   antiChargeFront: 0
   discipline: 0.7
   sightRange: 60
-  range: 70
+  range: 78
   reloadTime: 3
   missileAccuracy: 0.12
   missileDamage: 22

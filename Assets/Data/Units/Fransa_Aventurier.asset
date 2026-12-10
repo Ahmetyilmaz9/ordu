@@ -29,7 +29,7 @@ MonoBehaviour:
   meleeDefense: 23
   weaponDamage: 23
   armorPiercing: 4
-  armor: 15
+  armor: 20
   hitPoints: 100
   mounted: 0
   bonusVsMounted: 0
