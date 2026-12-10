@@ -55,7 +55,7 @@ public class AutoShot : MonoBehaviour
             if (focus != null)
                 for (int k = 0; k < views.Length; k++)
                     if (views[k].GetComponent<Battalion>().Definition.unitId == focus) { pick = k; break; }
-            Vector3 target = close ? views[pick].transform.position : center;
+            Vector3 target = Battlefield.OnGround(close ? views[pick].transform.position : center);
             // Yakın planda o bölüğü seçili göster (menzil yayı gibi seçim görsellerini de kontrol etmek için).
             for (int k = 0; k < views.Length; k++) views[k].Selected = close && k == pick;
             Vector3 offset = close ? (focus != null ? new Vector3(18f, 12f, -24f) : new Vector3(9f, 6f, -12f)) : new Vector3(0f, 45f, -70f);

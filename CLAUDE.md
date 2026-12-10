@@ -50,6 +50,14 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
   mini harita (`Minimap`, kendi bölüklerin + gördüğün düşman + kamera çerçevesi, tıkla kamerayı götür). Kamera en fazla
   420 m uzaklaşır. Bot görmediği düşmanı arar: son gördüğü yer, yoksa rakip bölgenin önü, sonra rakip yarıda rastgele.
   (Ara adım aynı gün 270 m'ydi.) **Denge bu boyutta ölçülmedi.**
+- **Taktik arazi (2026-12-10, kullanıcı):** `Match/Battlefield.cs` tek tanım (sunucu, istemci, MapBuilder, mini harita).
+  Merkeze göre **ayna** (adil 1v1): 8 tepe (orta tepe 9 m, kanat sırtları 14 m, yerleşme bölgelerinde 12 m) ve 8 orman
+  (elips). Simülasyon **düzlemde kalır** (bölük y = 0, mesafeler 2B); yükseklik yalnız çizimde (asker, top, bayrak,
+  etiket, çizgiler, kamera, tıklama ışını `Battlefield.Raycast`) ve çarpanlarda. Kurallar: yüksekten atan menzil
+  +%1,5/m (+%25 / −%15 sınır, `Battalion.RangeAgainst`), yakın dövüş ve şarj ±%1,5/m (±%15), görüş +2 m/m (+40 / −20);
+  yokuş yukarı yavaş (`SlopeSpeedFactor`). Orman: yürüme ×0,75 (atlı ×0,55), şarj ×0,3 (içinde ya da içine), ormandaki
+  hedefe ok/kurşun ×0,5, ormandaki bölük en fazla 35 m'den görülür (pusu). Gülleye orman etkisi yok. Ağaçlar görsel,
+  askerler içinden geçer. Bot araziyi bilmez. Mini harita tepe (açık) ve ormanı (koyu) gösterir.
 
 ### Birim seti
 
@@ -535,15 +543,14 @@ VAT pipeline, minyon modelleri, duman, LOD.
 > düz gri; savaş mekaniği bitince savaş alanı gerçekçi yapılacak — toz rengi/yoğunluğu o zaman ayarlanır.
 > **Görsel harita: yapıldı (2026-12-10, build'de bot maçıyla görüldü).** **Ordu → Harita → Görsel Haritayı Kur**
 > (`Editor/MapBuilder.cs`, tohum sabit) Battle sahnesine `Harita` kurar, eski `Ground` düzlemini siler. 2 × 2 km Terrain
-> (`Art/Environment/Map/Ova_Terrain.asset`); oyun alanı (400) ve çevresi (520 m'ye kadar) **tam düz, y = 0** (zemin seçimi düzlem
-> matematiği, collider yok), dışı tepelere yükselir. 7 zemin katmanı (çimen, kuru ot lekeleri, toprak, yol, tarla, yamaçta
-> kaya, ordugâhta çamur); 7 ot türü Terrain detail (instancing, 140 m; Unity 6'da `InstanceCountMode` şart, yoksa ot çıkmaz;
-> yardımcının öbekleri kesişen kart = yukarıdan yıldız, o yüzden `Tuft()` kartları ayırıp rastgele açı/kayma/eğimle
-> dağınık öbek kurar → `Map/Ot/*_Dagink.prefab`); ağaç/çalı/kaya Terrain ağacı (5689; koruluklar oyun alanı dışında, yol boyunca kavak, alanda yalnız ufak taş); doğuda köy +
+> (`Art/Environment/Map/Ova_Terrain.asset`); oyun alanı (400) ve çevresi (520 m'ye kadar) düz + `Battlefield` tepeleri (collider
+> yok, tıklama ışını tepe fonksiyonuna yürür), dışı tepelere yükselir. 7 zemin katmanı (çimen, kuru ot lekeleri, toprak, yol, tarla, yamaçta
+> kaya, ordugâhta çamur); ot yok (kullanıcı kaldırttı, 2026-12-10; Unity 6'da detail
+> eklenecekse `InstanceCountMode` şart); ormanlarda zemin kuru yaprak/toprak; ağaç/çalı/kaya Terrain ağacı (7103; koruluklar oyun alanı dışında, yol boyunca kavak, alanda yalnız ufak taş); doğuda köy +
 > yel değirmeni, iki ordugâh (otağ, çadırlar, tabur arabaları); gökyüzü `Gok_Yaz_OgledenSonra.exr` (Panoramic, pozlama 0,25),
 > ortam ışığı sabit üç ton (askerlerin rengi değişmesin), uzak sis 450–1500 m, dış halkada ufku kapatan tepeler, kamera uzak düzlemi 2500 m. FBX malzemeleri URP Lit kopyalarına bağlandı
-> (`Map/Malzeme`, yaprak/otta alfa kesme). Yerdeki çizgiler `Battalion.OverlayY` = 0,8 m (otların üstünde). FPS bot maçında
-> ort. ~280, en düşük 202. Kestirmeler: yukarıdan otun bittiği sınır (140 m) çizgi gibi seçiliyor; güneş yönü ışıkla hizalı değil;
+> (`Map/Malzeme`, yaprak/otta alfa kesme). Yerdeki çizgiler `Battalion.OverlayY` = 0,35 m, ~4 m'de bir nokta ile tepeyi izler. FPS bot maçında
+> ort. ~273, en düşük 203. Kestirmeler: güneş yönü ışıkla hizalı değil;
 > iki ordugâh aynı (Osmanlı otağı her millette); **Sahneyi Kur sonrası Harita Kur yeniden çalıştırılmalı** (Ground'u geri koyar).
 > **Çevre assetleri geldi (2026-12-06, projede, sahnede henüz kullanılmıyor).** `Art/Environment/`: Terrain (8 zemin
 > dokusu, 2048, Albedo/Normal/Mask), Grass (8 ot, tek atlas), Trees (meşe, kavak, söğüt, karaçam × 3, kuru ağaç × 2,

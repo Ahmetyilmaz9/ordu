@@ -139,7 +139,8 @@ public class CombatSystem : MonoBehaviour
                            * (defender.IsRouting ? pursuitMultiplier : 1f)
                            * (defender.Loose.Value ? CombatMath.LooseMeleeTaken : 1f); // açık düzen yakında dağınık
         return CombatMath.MeleeKillsPerSec(fighters, attacker.Definition, defender.Definition) * fatigue * attacker.AuraAttack
-               * CombatMath.SideMultiplier(sideOnDefender, defender.Type.Value) * vulnerable * Fortune(attacker);
+               * CombatMath.SideMultiplier(sideOnDefender, defender.Type.Value) * vulnerable * Fortune(attacker)
+               * Battlefield.AttackFactor(Battlefield.Height(attacker.transform.position) - Battlefield.Height(defender.transform.position)); // yukarıdan
     }
 
     float Fortune(Battalion b)
@@ -164,7 +165,10 @@ public class CombatSystem : MonoBehaviour
         float impact = fighters * attacker.ServerSpeed * attacker.Definition.chargeImpact
                        * (0.5f + 0.5f * attacker.Stamina01)
                        * CombatMath.SideMultiplier(sideOnDefender, defender.Type.Value)
-                       * (defender.Loose.Value ? CombatMath.LooseChargeTaken : 1f);
+                       * (defender.Loose.Value ? CombatMath.LooseChargeTaken : 1f)
+                       * Battlefield.AttackFactor(Battlefield.Height(attacker.transform.position) - Battlefield.Height(defender.transform.position))
+                       * (Battlefield.InForest(attacker.transform.position) || Battlefield.InForest(defender.transform.position)
+                           ? Battlefield.ForestChargeFactor : 1f); // ağaçlar arasında şarj dağılır
 
         // Açık düzendeki kargı hattı duvar olamaz.
         float brace = sideOnDefender == HitSide.Front && !defender.IsTransitioning && !defender.Loose.Value
@@ -181,14 +185,14 @@ public class CombatSystem : MonoBehaviour
 
         var def = shooter.Definition;
         Battalion target = null;
-        float distance = def.range;
+        float distance = float.MaxValue;
         // Odak ateşi: saldırı hedefi menzil ve açı içindeyse ona, değilse en yakına.
         var focus = shooter.AttackTarget;
         if (focus != null && focus.IsSpawned && focus.AliveCount > 0 && FogSystem.TeamSees(shooter.Team.Value, focus))
         {
             Vector3 toFocus = focus.transform.position - shooter.transform.position;
             toFocus.y = 0f;
-            if (toFocus.magnitude <= def.range && toFocus.magnitude >= def.minRange && Vector3.Angle(shooter.transform.forward, toFocus) <= CombatMath.FireArcDegrees)
+            if (toFocus.magnitude <= shooter.RangeAgainst(focus) && toFocus.magnitude >= def.minRange && Vector3.Angle(shooter.transform.forward, toFocus) <= CombatMath.FireArcDegrees)
             {
                 target = focus;
                 distance = toFocus.magnitude;
@@ -201,7 +205,7 @@ public class CombatSystem : MonoBehaviour
             Vector3 to = t.transform.position - shooter.transform.position;
             to.y = 0f;
             float d = to.magnitude;
-            if (d > distance || d < def.minRange || Vector3.Angle(shooter.transform.forward, to) > CombatMath.FireArcDegrees) continue;
+            if (d > distance || d > shooter.RangeAgainst(t) || d < def.minRange || Vector3.Angle(shooter.transform.forward, to) > CombatMath.FireArcDegrees) continue;
             distance = d;
             target = t;
         }
@@ -214,11 +218,13 @@ public class CombatSystem : MonoBehaviour
 
         int width = Formation.EffectiveWidth(shooter.Type.Value, shooter.FormationWidth.Value, shooter.SoldierCount.Value);
         int shooters = CombatMath.Shooters(shooter.AliveCount, width, def.shootingRanks);
-        float kills = CombatMath.VolleyKills(shooters, def, target.Definition, distance)
+        float rangeFactor = shooter.RangeAgainst(target) / Mathf.Max(def.range, 0.01f);
+        float kills = CombatMath.VolleyKills(shooters, def, target.Definition, distance / rangeFactor) // isabet düşüşü etkin menzile göre
                       * Morale.AttackFactor(shooter.Status.Value) * shooter.AuraAttack
                       * CombatMath.SideMultiplier(side, target.Type.Value)
                       * (target.IsTransitioning ? transitionVulnerability : 1f)
-                      * (target.Loose.Value ? CombatMath.LooseMissileTaken : 1f); // gülle ayrıca: seyrek hatta az asker
+                      * (target.Loose.Value ? CombatMath.LooseMissileTaken : 1f) // gülle ayrıca: seyrek hatta az asker
+                      * (Battlefield.InForest(target.transform.position) ? Battlefield.ForestMissileTaken : 1f); // ağaç siper
 
         inFlight.Add(new Volley
         {
@@ -252,7 +258,7 @@ public class CombatSystem : MonoBehaviour
             if (!manned) continue;
 
             Vector3 gun = shooter.transform.TransformPoint(shooter.GunLocalCenter(g));
-            Vector3 muzzle = gun + shooter.transform.forward * 2f + Vector3.up * 1.2f;
+            Vector3 muzzle = Battlefield.OnGround(gun) + shooter.transform.forward * 2f + Vector3.up * 1.2f;
             // Nişan: hedef bölüğün rastgele bir askeri (bölüğün geneline dağılsın) + mesafeyle büyüyen saçılma.
             Vector3 aim = target.SlotWorldPosition(Random.Range(0, target.SoldierCount.Value));
             float distance = Vector3.Distance(gun, aim);
@@ -267,7 +273,7 @@ public class CombatSystem : MonoBehaviour
                 shooter = shooter, from = new Vector2(impact.x, impact.z), to = new Vector2(end.x, end.z),
                 maxKills = def.missileLineMaxKills, moraleMultiplier = def.firearmMoraleMultiplier, at = Time.time + flight,
             });
-            shooter.ServerFiredBall(g, muzzle, impact, end, flight);
+            shooter.ServerFiredBall(g, muzzle, Battlefield.OnGround(impact), Battlefield.OnGround(end), flight);
             fired = true;
         }
         if (fired) shooter.ServerStartReload();

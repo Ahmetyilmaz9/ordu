@@ -38,6 +38,7 @@ public class BattalionView : MonoBehaviour
     int clipIdle, clipWalk, clipRun, clipAttack, clipFire, clipDie, clipReload;
     Quaternion[] crewFacing; // toplu bölükte dururken asker topuna (namlu hattına) döner
     LineRenderer rangeArc; // seçiliyken menzil yayı
+    Vector3[] arcBase, arcPoints; // yay noktaları (yerel, y = 0) ve araziye oturtulmuşu
     Vector3 lastCenter;
     readonly System.Collections.Generic.List<Vector3> nearFoes = new System.Collections.Generic.List<Vector3>();
 
@@ -129,10 +130,12 @@ public class BattalionView : MonoBehaviour
             // hız ve ivme sınırlı → kalkışta saflar dalga dalga hareketlenir, dururken kayarak değil yavaşlayarak durur.
             Vector3 before = positions[i];
             Vector3 desired = (engaged ? Vector3.zero : groupVelocity) + (target - positions[i]) * (FollowGain * speedFactor[i]);
+            desired.y = 0f; // yatayda takip; yükseklik araziden
             desired = Vector3.ClampMagnitude(desired, speed);
             float agility = engaged ? 12f : def.acceleration * SoldierAgility; // dövüşte hamleler çevik
             velocities[i] = Vector3.MoveTowards(velocities[i], desired, agility * dt);
             positions[i] += velocities[i] * dt;
+            positions[i].y = Battlefield.Height(positions[i].x, positions[i].z); // tepeye otur
             if (vat != null)
             {
                 float moved = velocities[i].magnitude;
@@ -219,7 +222,7 @@ public class BattalionView : MonoBehaviour
             jitter[i] = CombatMath.SoldierJitter(i, def.slotSpacing * 0.18f);
             speedFactor[i] = 0.9f + 0.2f * ((i * 37 % 101) / 100f);
             phase[i] = i * 1.7f;
-            positions[i] = battalion.SlotWorldPosition(i);
+            positions[i] = Battlefield.OnGround(battalion.SlotWorldPosition(i));
         }
         props = new MaterialPropertyBlock();
 
@@ -294,7 +297,9 @@ public class BattalionView : MonoBehaviour
             // Geri tepme: anında geri, ~1,2 sn'de mürettebat yerine iter.
             float since = Time.time - recoilStart[g];
             float k = since < 0f ? 0f : since < 0.08f ? since / 0.08f : Mathf.Max(0f, 1f - (since - 0.08f) / 1.2f);
-            guns[g].localPosition = battalion.GunLocalCenter(g) + Vector3.back * (RecoilDistance * k);
+            Vector3 local = battalion.GunLocalCenter(g) + Vector3.back * (RecoilDistance * k);
+            local.y = Battlefield.Height(transform.TransformPoint(local)) - transform.position.y;
+            guns[g].localPosition = local;
             guns[g].localRotation = Quaternion.identity;
             if (wheels[g, 0] != null) wheels[g, 0].localRotation = spin;
             if (wheels[g, 1] != null) wheels[g, 1].localRotation = spin;
@@ -439,7 +444,7 @@ public class BattalionView : MonoBehaviour
             for (int tries = 0; tries < 6 && !alive.Get(slot); tries++) slot = Random.Range(0, count);
             if (!alive.Get(slot)) continue;
             Vector3 from = positions[slot] + Vector3.up * 1.4f + transform.forward * 0.4f;
-            Vector3 aim = targetView != null && targetView.RandomSoldier(out Vector3 p) ? p : targetPosition;
+            Vector3 aim = targetView != null && targetView.RandomSoldier(out Vector3 p) ? p : Battlefield.OnGround(targetPosition);
             float distance = Vector3.Distance(from, aim);
             Vector2 miss = Random.insideUnitCircle * (0.8f + distance * 0.04f);
             Vector3 to = aim + new Vector3(miss.x, firearm ? 1.1f : 0f, miss.y); // kurşun göğüs hizası, ok yere
@@ -495,8 +500,17 @@ public class BattalionView : MonoBehaviour
             }
             if (min <= 0f) points[steps + 1] = Vector3.up * Battalion.OverlayY;
             rangeArc.positionCount = points.Length;
-            rangeArc.SetPositions(points);
+            arcBase = points;
+            arcPoints = new Vector3[points.Length];
         }
+        // Tepelerde yay yerin içinde kalmasın: her karede noktaları araziye oturt.
+        for (int k = 0; k < arcBase.Length; k++)
+        {
+            Vector3 b = arcBase[k]; b.y = 0f;
+            b.y = Battalion.OverlayY + Battlefield.Height(transform.TransformPoint(b)) - transform.position.y;
+            arcPoints[k] = b;
+        }
+        rangeArc.SetPositions(arcPoints);
         rangeArc.enabled = true;
     }
 
@@ -579,7 +593,7 @@ public class BattalionView : MonoBehaviour
         if (smoke == null) smoke = CreateSmoke(material);
 
         var half = battalion.HalfExtents(out _);
-        smoke.transform.SetPositionAndRotation(transform.position + transform.forward * (half.y + 2f) + Vector3.up, transform.rotation);
+        smoke.transform.SetPositionAndRotation(Battlefield.OnGround(transform.position) + transform.forward * (half.y + 2f) + Vector3.up, transform.rotation);
         var shape = smoke.shape;
         shape.scale = new Vector3(half.x * 2f, 1f, 2f);
         smoke.Play();
@@ -636,7 +650,7 @@ public class BattalionView : MonoBehaviour
         var cam = Camera.main;
         if (cam == null || !battalion.IsSpawned) return;
 
-        Vector3 screen = cam.WorldToScreenPoint(transform.position + Vector3.up * 4f);
+        Vector3 screen = cam.WorldToScreenPoint(Battlefield.OnGround(transform.position) + Vector3.up * 4f);
         if (screen.z < 0f) return;
 
         labelStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };

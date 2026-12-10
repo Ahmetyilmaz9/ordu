@@ -7,7 +7,7 @@ using UnityEngine;
 [RequireComponent(typeof(NetworkObject))]
 public class Battalion : NetworkBehaviour
 {
-    public const float OverlayY = 0.8f; // yerdeki çizgiler (bölge, menzil, emir yolu) otların (≤ 0,7 m) üstünde
+    public const float OverlayY = 0.35f; // yerdeki çizgiler (bölge, menzil, emir yolu) zeminin biraz üstünde, tepeyi izler
     public const float MapHalfSize = 400f; // 800 m (Total War gibi): ordular birbirini gözcüyle arar; hat piyadesi uçtan uca ~9 dk
     public const int MinLineWidth = 4;
 
@@ -443,7 +443,7 @@ public class Battalion : NetworkBehaviour
 
         Vector3 to = target.transform.position - transform.position;
         to.y = 0f;
-        if (IsRanged && to.magnitude <= definition.range * 0.85f)
+        if (IsRanged && to.magnitude <= RangeAgainst(target) * 0.85f)
         {
             // Menzilde: dur, hedefe dön (ateşi CombatSystem açar).
             moving = false;
@@ -557,7 +557,8 @@ public class Battalion : NetworkBehaviour
         // Geçişte (formasyon değişimi) yavaş.
         float targetSpeed = (running ? definition.runSpeed : definition.walkSpeed)
                             * (IsTransitioning ? definition.transitionSpeedFactor : 1f)
-                            * (IsRouting ? 1f : DirectionSpeedFactor(Vector3.Dot(transform.forward, toTarget / distance))); // kaçan dönerken yavaşlamaz
+                            * (IsRouting ? 1f : DirectionSpeedFactor(Vector3.Dot(transform.forward, toTarget / distance))) // kaçan dönerken yavaşlamaz
+                            * TerrainSpeedFactor(toTarget);
         // Hızlanma ve varışta yavaşlama (kütle hissi). Saldırıda hedefe frenlemeden girer (şarj).
         float accel = Mathf.Max(0.1f, definition.acceleration), brake = accel * 1.5f;
         if (AttackTarget == null) targetSpeed = Mathf.Min(targetSpeed, Mathf.Sqrt(2f * brake * distance) + 0.3f);
@@ -568,6 +569,15 @@ public class Battalion : NetworkBehaviour
         transform.position += step;
         ServerSpeed = step.magnitude / dt;
     }
+
+    // Arazi: ormanda yavaş (atlı çok), yokuş yukarı yavaş, aşağı biraz hızlı.
+    float TerrainSpeedFactor(Vector3 direction) =>
+        (Battlefield.InForest(transform.position) ? (definition.mounted ? Battlefield.ForestMountedSpeed : Battlefield.ForestSpeed) : 1f)
+        * Battlefield.SlopeSpeedFactor(Battlefield.Grade(transform.position, direction));
+
+    // Atıcının bu hedefe göre menzili: yüksekten uzağa, aşağıdan kısa.
+    public float RangeAgainst(Battalion target) => definition.range
+        * Battlefield.RangeFactor(Battlefield.Height(transform.position) - Battlefield.Height(target.transform.position));
 
     // Cepheye göre yürüyüş: ileri tam hız, yana ×0,75, geri ×0,5 (yönü koruyarak çekilmek yavaş ve pahalı).
     public static float DirectionSpeedFactor(float forwardDot) => Mathf.Lerp(0.5f, 1f, (Mathf.Clamp(forwardDot, -1f, 1f) + 1f) * 0.5f);

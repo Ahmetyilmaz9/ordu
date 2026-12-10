@@ -296,6 +296,23 @@ public static class OrduMenu
         Check(FogRules.Sees(65f, 60f, true) && !FogRules.Sees(65f, 60f, false), "görünen bölük sınırı biraz aşınca hemen kaybolmaz");
         Check(!FogRules.Sees(60f + FogRules.Hysteresis + 1f, 60f, true), "payı da aşınca gizlenir");
 
+        // Taktik arazi
+        bool fair = true;
+        for (int k = 0; k < 200; k++)
+        {
+            float x = Random.Range(-400f, 400f), z = Random.Range(-400f, 400f);
+            fair &= Mathf.Abs(Battlefield.Height(x, z) - Battlefield.Height(-x, -z)) < 1e-3f
+                    && Battlefield.InForest(x, z, 0f) == Battlefield.InForest(-x, -z, 0f);
+        }
+        Check(fair, "arazi iki takım için ayna (tepe ve orman)");
+        Check(Battlefield.Height(0f, 0f) > 5f && Battlefield.Height(0f, 120f) < 0.01f, "orta tepe var, dışı düz");
+        Check(Battlefield.RangeFactor(10f) > 1.1f && Battlefield.RangeFactor(-10f) < 1f, "yüksekten uzağa, aşağıdan kısa atar");
+        Check(Battlefield.AttackFactor(20f) <= 1.15f + 1e-4f, "yükseklik bonusu sınırlı");
+        Check(Battlefield.InForest(new Vector3(-110f, 0f, 75f)) && !Battlefield.InForest(new Vector3(0f, 0f, -200f)), "orman içi / dışı");
+        Check(Battlefield.SlopeSpeedFactor(0.1f) < 1f && Battlefield.SlopeSpeedFactor(-0.05f) > 1f, "yokuş yukarı yavaş, aşağı hızlı");
+        Check(Battlefield.Raycast(new Ray(new Vector3(0f, 100f, -100f), new Vector3(0f, -1f, 1f).normalized), out var hill)
+              && hill.y > 3f && Mathf.Abs(hill.y - Battlefield.Height(hill)) < 0.05f, "tıklama ışını tepenin üstüne oturur");
+
         // Milletler: her milletin varsayılan ordusu geçerli, düz listeye doğru çevriliyor
         var roster = AssetDatabase.LoadAssetAtPath<UnitRoster>(RosterPath);
         for (int f = 0; f < roster.FactionCount; f++)

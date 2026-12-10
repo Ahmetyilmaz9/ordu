@@ -60,7 +60,10 @@ public class FogSystem : MonoBehaviour
         {
             if (own.Team.Value != team) continue;
             float distance = Vector3.Distance(own.transform.position, target.transform.position);
-            if (FogRules.Sees(distance, own.Definition.sightRange, wasVisible)) return true;
+            float sight = own.Definition.sightRange
+                          + Battlefield.SightBonus(Battlefield.Height(own.transform.position) - Battlefield.Height(target.transform.position));
+            if (Battlefield.InForest(target.transform.position)) sight = Mathf.Min(sight, Battlefield.ForestHiddenRange); // pusu
+            if (FogRules.Sees(distance, sight, wasVisible)) return true;
         }
         return false;
     }

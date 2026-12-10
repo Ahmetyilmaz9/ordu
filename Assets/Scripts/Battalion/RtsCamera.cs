@@ -26,7 +26,7 @@ public class RtsCamera : MonoBehaviour
         if (TryGetComponent(out Camera cam)) cam.farClipPlane = 2500f; // 800 m alan + uzak tepeler
     }
 
-    public void Focus(Vector3 worldPoint) => pivot = new Vector3(worldPoint.x, 0f, worldPoint.z);
+    public void Focus(Vector3 worldPoint) => pivot = new Vector3(worldPoint.x, pivot.y, worldPoint.z);
 
     void LateUpdate()
     {
@@ -79,6 +79,8 @@ public class RtsCamera : MonoBehaviour
             pivot.z = Mathf.Clamp(pivot.z, -edge, edge);
         }
 
+        // Odak tepeyi izler (yumuşak): kamera tepenin içine girmesin.
+        pivot.y = Mathf.Lerp(pivot.y, Battlefield.Height(pivot.x, pivot.z), Mathf.Min(1f, dt * 6f));
         var rotation = Quaternion.Euler(pitch, yaw, 0f);
         transform.SetPositionAndRotation(pivot + rotation * new Vector3(0f, 0f, -distance), rotation);
     }

@@ -33,12 +33,17 @@ public class MatchUI : MonoBehaviour
         lr.loop = true;
         lr.material = match.Roster.units[0].soldierMaterial;
         float e = Battalion.MapHalfSize - 5f, near = ArmyRules.DeployFront, s = team == 0 ? -1f : 1f;
-        lr.positionCount = 4;
-        lr.SetPositions(new[]
+        // Köşeler arası her ~4 m bir nokta: çizgi tepeleri izler.
+        var corners = new[] { new Vector3(-e, 0f, s * near), new Vector3(e, 0f, s * near), new Vector3(e, 0f, s * e), new Vector3(-e, 0f, s * e) };
+        var points = new System.Collections.Generic.List<Vector3>();
+        for (int c = 0; c < 4; c++)
         {
-            new Vector3(-e, Battalion.OverlayY, s * near), new Vector3(e, Battalion.OverlayY, s * near),
-            new Vector3(e, Battalion.OverlayY, s * e), new Vector3(-e, Battalion.OverlayY, s * e),
-        });
+            Vector3 a = corners[c], b = corners[(c + 1) % 4];
+            int n = Mathf.CeilToInt(Vector3.Distance(a, b) / 4f);
+            for (int j = 0; j < n; j++) points.Add(Battlefield.OnGround(Vector3.Lerp(a, b, j / (float)n)) + Vector3.up * Battalion.OverlayY);
+        }
+        lr.positionCount = points.Count;
+        lr.SetPositions(points.ToArray());
         return lr;
     }
 

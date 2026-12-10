@@ -98,7 +98,7 @@ public class Projectiles : MonoBehaviour
                     continue;
                 }
                 float h = v < 0.6f ? 1.2f * Mathf.Sin(Mathf.PI * v / 0.6f) : 0.4f * Mathf.Sin(Mathf.PI * (v - 0.6f) / 0.4f);
-                p = Vector3.Lerp(b.impact, b.end, v) + Vector3.up * (0.18f + h);
+                p = Battlefield.OnGround(Vector3.Lerp(b.impact, b.end, v)) + Vector3.up * (0.18f + h); // sekerken tepeyi izler
             }
             cannonballs[i] = b;
             ballMatrices.Add(Matrix4x4.TRS(p, Quaternion.identity, BallSize));

@@ -162,7 +162,7 @@ public class CommandInput : MonoBehaviour
         {
             if (!shift) ClearSelection();
             foreach (var b in Battalion.All)
-                if (b.IsOwner && b.UnitIndex.Value == hit.UnitIndex.Value && OnScreen(cam, b.transform.position))
+                if (b.IsOwner && b.UnitIndex.Value == hit.UnitIndex.Value && OnScreen(cam, Battlefield.OnGround(b.transform.position)))
                     AddToSelection(b);
             return;
         }
@@ -176,7 +176,7 @@ public class CommandInput : MonoBehaviour
         foreach (var bat in Battalion.All)
         {
             if (!bat.IsOwner) continue;
-            Vector3 s = cam.WorldToScreenPoint(bat.transform.position);
+            Vector3 s = cam.WorldToScreenPoint(Battlefield.OnGround(bat.transform.position));
             if (s.z > 0f && rect.Contains(s)) AddToSelection(bat);
         }
     }
@@ -351,20 +351,45 @@ public class CommandInput : MonoBehaviour
         {
             var line = PathLine(b);
             line.startColor = line.endColor = new Color(1f, 0.85f, 0.2f, 0.8f);
-            line.positionCount = plan.Count + 1;
-            line.SetPosition(0, b.transform.position + Vector3.up * Battalion.OverlayY);
-            for (int k = 0; k < plan.Count; k++) line.SetPosition(k + 1, plan[k].target + Vector3.up * Battalion.OverlayY);
+            linePoints.Clear();
+            linePoints.Add(b.transform.position);
+            foreach (var o in plan) linePoints.Add(o.target);
+            SetGroundLine(line, linePoints);
         }
         foreach (var (b, list) in paths)
         {
             if (!selected.Contains(b) || prepared.ContainsKey(b)) continue;
             var line = PathLine(b);
             line.startColor = line.endColor = new Color(1f, 1f, 1f, 0.6f);
-            line.positionCount = list.Count + 1;
-            line.SetPosition(0, b.transform.position + Vector3.up * Battalion.OverlayY);
-            for (int k = 0; k < list.Count; k++) line.SetPosition(k + 1, list[k] + Vector3.up * Battalion.OverlayY);
+            linePoints.Clear();
+            linePoints.Add(b.transform.position);
+            linePoints.AddRange(list);
+            SetGroundLine(line, linePoints);
         }
     }
+
+    readonly List<Vector3> linePoints = new List<Vector3>(), groundLine = new List<Vector3>();
+
+    // Yol çizgisi tepeleri izlesin: her ~4 m'de bir nokta, arazinin OverlayY üstünde.
+    void SetGroundLine(LineRenderer line, List<Vector3> points)
+    {
+        groundLine.Clear();
+        for (int k = 0; k < points.Count; k++)
+        {
+            Vector3 a = points[k];
+            if (k > 0)
+            {
+                Vector3 prev = points[k - 1];
+                int n = Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(prev, a) / 4f), 1, 200);
+                for (int j = 1; j < n; j++) groundLine.Add(Lift(Vector3.Lerp(prev, a, j / (float)n)));
+            }
+            groundLine.Add(Lift(a));
+        }
+        line.positionCount = groundLine.Count;
+        line.SetPositions(groundLine.ToArray());
+    }
+
+    static Vector3 Lift(Vector3 p) => Battlefield.OnGround(p) + Vector3.up * Battalion.OverlayY;
 
     LineRenderer PathLine(Battalion b)
     {
@@ -471,7 +496,7 @@ public class CommandInput : MonoBehaviour
             {
                 if (!alive.Get(i)) continue;
                 Vector3 p = center + rot * Formation.SlotLocalOffset(b.Type.Value, i, lineWidth, count, b.Spacing);
-                ghostMatrices.Add(Matrix4x4.TRS(p + Vector3.up * 0.2f, Quaternion.identity, Vector3.one * 0.45f));
+                ghostMatrices.Add(Matrix4x4.TRS(Battlefield.OnGround(p) + Vector3.up * 0.2f, Quaternion.identity, Vector3.one * 0.45f));
             }
             var rp = new RenderParams(def.soldierMaterial)
             {
@@ -499,13 +524,12 @@ public class CommandInput : MonoBehaviour
 
     static bool TryGroundPoint(Camera cam, Vector2 screen, out Vector3 point)
     {
-        Ray ray = cam.ScreenPointToRay(screen);
-        if (new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance))
+        // Tepeye tıklanınca o tepenin üstü; simülasyon düzlemde (y = 0) çalışır.
+        if (Battlefield.Raycast(cam.ScreenPointToRay(screen), out point))
         {
-            point = ray.GetPoint(distance);
+            point.y = 0f;
             return true;
         }
-        point = default;
         return false;
     }
 

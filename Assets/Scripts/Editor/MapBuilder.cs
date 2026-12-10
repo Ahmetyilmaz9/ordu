@@ -6,8 +6,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Görsel harita (sadece görüntü, oynanışa etkisi yok): 2 × 2 km arazi, ortadaki oyun alanı (800 m) ve çevresi
-// düz (y = 0, zemin seçimi düzlem matematiğiyle yapılır), dışı tepelere yükselir. Zemin dokuları, otlar, ağaçlar,
+// Görsel harita: 2 × 2 km arazi. Ortadaki oyun alanında (800 m) taktik tepe ve ormanlar Battlefield'dan gelir
+// (oynanış onlarla aynı tanımı kullanır); dışı tepelere yükselir. Zemin dokuları, ağaçlar,
 // köy, iki ordugâh, gökyüzü ve sis. Bütün çevre asset'leri yardımcının teslimi (Art/Environment). Tohum sabit:
 // aynı komut aynı haritayı kurar.
 public static class MapBuilder
@@ -15,7 +15,7 @@ public static class MapBuilder
     const string Env = "Assets/Art/Environment/", Out = "Assets/Art/Environment/Map/", ScenePath = "Assets/Scenes/Battle.unity";
     const float Size = 2000f, Half = Size / 2f, MaxHeight = 140f;
     const float Flat = 520f;      // bu kareye kadar düz: oyun alanı (400) + ordugâh ve köy payı
-    const int HeightRes = 1025, SplatRes = 1024, DetailRes = 1280; // ot hücresi ~1,56 m
+    const int HeightRes = 1025, SplatRes = 1024;
     const int Seed = 1526;        // Mohaç
 
     static readonly Vector2 Village = new Vector2(478f, 70f), Windmill = new Vector2(505f, -60f);
@@ -51,8 +51,6 @@ public static class MapBuilder
         t.drawInstanced = true;
         t.heightmapPixelError = 4f;
         t.basemapDistance = 250f;
-        t.detailObjectDistance = 140f;
-        t.detailObjectDensity = 1f;
         t.treeDistance = 1400f;
         t.treeBillboardDistance = 1400f; // LODGroup'lu ağaçlarda kullanılmaz; uzak sadeleşmeyi LOD2 kartı yapar
         t.shadowCastingMode = ShadowCastingMode.On;
@@ -89,7 +87,7 @@ public static class MapBuilder
         float rise = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Flat, Flat + 110f, e));
         float hills = 5f + 45f * Fbm(x, z, 0.005f, 4, 17.3f);
         float rim = 70f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(820f, 990f, e)) * (0.6f + 0.8f * Fbm(x, z, 0.004f, 2, 5.1f));
-        return rise * hills + rim; // dış halka ufku kapatır
+        return rise * hills + rim + Battlefield.Height(x, z); // dış halka ufku kapatır; oyun alanında taktik tepeler
     }
 
     static float RoadX(float z) => 440f + 12f * Mathf.Sin(z * 0.006f);
@@ -102,8 +100,6 @@ public static class MapBuilder
         td.size = new Vector3(Size, MaxHeight, Size);
         td.alphamapResolution = SplatRes;
         td.baseMapResolution = 1024;
-        td.SetDetailScatterMode(DetailScatterMode.InstanceCountMode); // Unity 6 varsayılanı kaplama oranı: 1–2 sayısı hiç ot demek
-        td.SetDetailResolution(DetailRes, 16); // küçük yama (25 m): otun bittiği sınır köşeli görünmesin
         AssetDatabase.CreateAsset(td, path);
 
         // Yükseklik
@@ -142,6 +138,8 @@ public static class MapBuilder
                     w[Toprak] += 2.5f * (1f - Mathf.InverseLerp(14f, 34f, dc));
                     w[Camur] += 2f * (1f - Mathf.InverseLerp(4f, 11f, dc));
                 }
+                // Orman zemini: kuru yaprak ve toprak (haritada ormanın sınırı görünsün).
+                if (Battlefield.InForest(x, z, -4f)) { w[KuruOt] += 1.6f; w[Toprak] += 0.9f; }
                 float dv = Vector2.Distance(new Vector2(x, z), Village);
                 w[Toprak] += 1.8f * (1f - Mathf.InverseLerp(10f, 30f, dv));
                 float sum = w.Sum();
@@ -149,7 +147,6 @@ public static class MapBuilder
             }
         td.SetAlphamaps(0, 0, a);
 
-        Details(td, a);
         Trees(td);
         EditorUtility.SetDirty(td);
         return td;
@@ -181,115 +178,6 @@ public static class MapBuilder
         AssetDatabase.DeleteAsset(path);
         AssetDatabase.CreateAsset(layer, path);
         return layer;
-    }
-
-    // ---------------------------------------------------------------- ot
-
-    // Yardımcının ot öbeği 3-4 kartın ortada kesişmesi: yukarıdan yıldız gibi görünür. Kartları ayırıp (her düzlem
-    // bir kart, arka yüzüyle) rastgele açı, kayma, boy ve eğimle dağınık bir öbek kurar; mesh + prefab Map/Ot altına.
-    static GameObject Tuft(string name)
-    {
-        var src = AssetDatabase.LoadAssetAtPath<GameObject>(Env + "Grass/Ot_" + name + ".fbx");
-        var mf = src.GetComponentInChildren<MeshFilter>();
-        var mr = src.GetComponentInChildren<MeshRenderer>();
-        var m = mf.sharedMesh;
-        var toRoot = src.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
-        var v = m.vertices.Select(p => toRoot.MultiplyPoint3x4(p)).ToArray();
-        var nrm = m.normals.Select(n => toRoot.MultiplyVector(n).normalized).ToArray();
-        var uv = m.uv;
-        var tri = m.triangles;
-
-        // Üçgenleri düzleme göre kartlara ayır (ön/arka yüz aynı kart).
-        var planes = new List<Vector3>();
-        var cards = new List<List<int>>();
-        for (int t = 0; t < tri.Length; t += 3)
-        {
-            Vector3 fn = Vector3.Cross(v[tri[t + 1]] - v[tri[t]], v[tri[t + 2]] - v[tri[t]]).normalized;
-            if (fn.x < -1e-3f || (Mathf.Abs(fn.x) <= 1e-3f && fn.z < 0f)) fn = -fn;
-            int g = planes.FindIndex(p => Vector3.Dot(p, fn) > 0.95f);
-            if (g < 0) { planes.Add(fn); cards.Add(new List<int>()); g = cards.Count - 1; }
-            cards[g].AddRange(new[] { tri[t], tri[t + 1], tri[t + 2] });
-        }
-
-        float radius = 0.5f * Mathf.Max(m.bounds.size.x, m.bounds.size.z);
-        var rnd = new System.Random(name.GetHashCode() ^ Seed);
-        float R(float lo, float hi) => lo + (float)rnd.NextDouble() * (hi - lo);
-        var nv = new List<Vector3>(); var nn = new List<Vector3>(); var nuv = new List<Vector2>(); var nt = new List<int>();
-        int copies = Mathf.Max(5, cards.Count + 2);
-        for (int c = 0; c < copies; c++)
-        {
-            var card = cards[c < cards.Count ? c : rnd.Next(cards.Count)];
-            var idx = card.Distinct().ToList();
-            Vector3 center = idx.Aggregate(Vector3.zero, (s, i) => s + v[i]) / idx.Count;
-            center.y = 0f;
-            float a = R(0f, Mathf.PI * 2f), d = radius * Mathf.Sqrt(R(0.15f, 1f)) * 0.8f;
-            var offset = new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d);
-            var rot = Quaternion.Euler(0f, R(0f, 360f), 0f) * Quaternion.Euler(R(-14f, 14f), 0f, R(-14f, 14f));
-            float scale = R(0.7f, 1.05f);
-            var map = new Dictionary<int, int>();
-            foreach (int i in idx)
-            {
-                map[i] = nv.Count;
-                nv.Add(offset + rot * ((v[i] - center) * scale));
-                nn.Add(nrm.Length > 0 ? nrm[i] : Vector3.up);
-                nuv.Add(uv[i]);
-            }
-            nt.AddRange(card.Select(i => map[i]));
-        }
-
-        var mesh = new Mesh { name = "Ot_" + name + "_Dagink" };
-        mesh.SetVertices(nv); mesh.SetNormals(nn); mesh.SetUVs(0, nuv); mesh.SetTriangles(nt, 0);
-        mesh.RecalculateBounds();
-        string dir = Out + "Ot/";
-        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
-        AssetDatabase.DeleteAsset(dir + mesh.name + ".asset");
-        AssetDatabase.CreateAsset(mesh, dir + mesh.name + ".asset");
-
-        var go = new GameObject(mesh.name);
-        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        go.AddComponent<MeshRenderer>().sharedMaterials = mr.sharedMaterials;
-        var prefab = PrefabUtility.SaveAsPrefabAsset(go, dir + mesh.name + ".prefab");
-        Object.DestroyImmediate(go);
-        Debug.Log($"[Harita] ot {name}: {cards.Count} kart → {copies} dağınık kart");
-        return prefab;
-    }
-
-    static void Details(TerrainData td, float[,,] a)
-    {
-        string[] names = { "KisaCimen", "KarisikOt", "UzunKuruOt", "CicekliSari", "CicekliBeyaz", "Devedikeni", "Bugday" };
-        td.detailPrototypes = names.Select(n => new DetailPrototype
-        {
-            usePrototypeMesh = true,
-            prototype = Tuft(n), // kartlar dağıtılmış öbek: yukarıdan yıldız gibi görünmez
-            renderMode = DetailRenderMode.VertexLit,
-            useInstancing = true,
-            minWidth = 0.8f, maxWidth = 1.25f, minHeight = 0.8f, maxHeight = 1.3f,
-            noiseSpread = 0.3f,
-            healthyColor = Color.white, dryColor = Color.white,
-        }).ToArray();
-
-        var rnd = new System.Random(Seed);
-        int N(double lambda) { int n = (int)lambda; return n + (rnd.NextDouble() < lambda - n ? 1 : 0); }
-        var layers = names.Select(_ => new int[DetailRes, DetailRes]).ToArray();
-        float sr = (float)SplatRes / DetailRes;
-        for (int iz = 0; iz < DetailRes; iz++)
-            for (int ix = 0; ix < DetailRes; ix++)
-            {
-                int sx = Mathf.Min(SplatRes - 1, (int)(ix * sr)), sz = Mathf.Min(SplatRes - 1, (int)(iz * sr));
-                float x = -Half + Size * (ix + 0.5f) / DetailRes, z = -Half + Size * (iz + 0.5f) / DetailRes;
-                float green = a[sz, sx, Cimen], dry = a[sz, sx, KuruOt], field = a[sz, sx, Tarla];
-                float bare = a[sz, sx, Yol] + a[sz, sx, Toprak] + a[sz, sx, Kaya] + a[sz, sx, Camur];
-                if (field > 0.5f) { layers[6][iz, ix] = 9 + rnd.Next(5); continue; }
-                if (bare > 0.5f) continue;
-                // Ortalama sayılar hücre (~1,56 m) başına; yoğunluk kameradan 140 m'ye kadar çizilir.
-                layers[0][iz, ix] = N(green * 2.0);
-                layers[1][iz, ix] = N(green * 0.6);
-                layers[2][iz, ix] = N(dry * 2.1);
-                float bloom = Fbm(x, z, 0.05f, 2, 41f);
-                if (bloom > 0.62f) layers[3 + rnd.Next(2)][iz, ix] = N(0.6);
-                if (dry > 0.4f) layers[5][iz, ix] = N(0.05);
-            }
-        for (int l = 0; l < names.Length; l++) td.SetDetailLayer(0, 0, l, layers[l]);
     }
 
     // ---------------------------------------------------------------- ağaç, çalı, kaya (terrain ağacı olarak)
@@ -395,6 +283,28 @@ public static class MapBuilder
                 Add(kaya[slope > 15f ? 3 + rnd.Next(3) : rnd.Next(4)], x, z, R(0.8f, 1.4f));
             }
         }
+        // Taktik ormanlar (Battlefield.Woods): sık meşe, arada çam ve söğüt, altında çalı. Askerler içinden geçer.
+        foreach (var w in Battlefield.Woods)
+        {
+            float ext = Mathf.Max(w.rx, w.rz);
+            for (float gx = -ext; gx <= ext; gx += 7.5f)
+                for (float gz = -ext; gz <= ext; gz += 7.5f)
+                {
+                    float x = w.c.x + gx + R(-3f, 3f), z = w.c.y + gz + R(-3f, 3f);
+                    if (Battlefield.WoodDistance(w, x, z, 3f) >= 1f) continue;
+                    double r = rnd.NextDouble();
+                    Add(r < 0.7 ? Pick(mese) : r < 0.85 ? Pick(cam) : Pick(sogut), x, z, R(0.8f, 1.15f));
+                    if (rnd.NextDouble() < 0.35) Add(Pick(cali), x + R(-3f, 3f), z + R(-3f, 3f), R(0.7f, 1.1f));
+                }
+            for (int i = 0; i < 10; i++) // kenarda tek tük çalı: geçiş yumuşasın
+            {
+                float a = R(0f, Mathf.PI * 2f), k = R(1.0f, 1.2f);
+                float ca = Mathf.Cos(w.angle * Mathf.Deg2Rad), sa = Mathf.Sin(w.angle * Mathf.Deg2Rad);
+                float u = Mathf.Cos(a) * w.rx * k, v = Mathf.Sin(a) * w.rz * k;
+                Add(Pick(cali), w.c.x + u * ca + v * sa, w.c.y - u * sa + v * ca, R(0.7f, 1.1f));
+            }
+        }
+
         // Oyun alanında sadece ufak taşlar (askerler üstünden geçer, göz ancak yakından görür).
         for (int i = 0; i < 600; i++)
             Add(kaya[rnd.Next(2)], R(-395f, 395f), R(-395f, 395f), R(0.8f, 1.3f));

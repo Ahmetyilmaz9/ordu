@@ -8,7 +8,8 @@ public static class Minimap
     const float Size = 190f, Margin = 8f;
 
     static Rect input; // Input System koordinatı (y aşağıdan)
-    static Texture2D pixel;
+    static Texture2D pixel, relief;
+    static bool reliefFlip;
 
     public static bool BlocksPointer(Vector2 screen) => input.Contains(screen);
 
@@ -37,7 +38,8 @@ public static class Minimap
         }
 
         Box(r, new Color(0.05f, 0.06f, 0.04f, 0.9f));
-        Box(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), new Color(0.33f, 0.4f, 0.24f, 0.9f));
+        if (relief == null || reliefFlip != flip) relief = BuildRelief(flip);
+        GUI.DrawTexture(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), relief);
 
         // Yerleştirmede kendi bölgen
         if (match.Phase.Value == MatchPhase.Deploy && match.LocalTeam >= 0)
@@ -72,6 +74,30 @@ public static class Minimap
                 ev.Use();
             }
         }
+    }
+
+    // Arazi: tepeler açık (yükseldikçe sarımsı), ormanlar koyu yeşil. Bir kez hesaplanır.
+    static Texture2D BuildRelief(bool flip)
+    {
+        const int n = 128;
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        float h = Battalion.MapHalfSize;
+        var grass = new Color(0.33f, 0.4f, 0.24f, 0.92f);
+        var high = new Color(0.62f, 0.6f, 0.36f, 0.92f);
+        var wood = new Color(0.12f, 0.24f, 0.1f, 0.95f);
+        for (int py = 0; py < n; py++)
+            for (int px = 0; px < n; px++)
+            {
+                float u = (px + 0.5f) / n, v = (py + 0.5f) / n; // doku: y aşağıdan yukarı
+                if (flip) { u = 1f - u; v = 1f - v; }
+                float x = u * 2f * h - h, z = v * 2f * h - h;
+                Color c = Color.Lerp(grass, high, Mathf.Clamp01(Battlefield.Height(x, z) / 14f));
+                if (Battlefield.InForest(x, z, 0f)) c = wood;
+                tex.SetPixel(px, py, c);
+            }
+        tex.Apply();
+        reliefFlip = flip;
+        return tex;
     }
 
     static void Box(Rect r, Color c)
