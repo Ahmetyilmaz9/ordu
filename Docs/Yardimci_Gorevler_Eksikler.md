@@ -63,6 +63,9 @@ ama oyuncu onu uzaktan sipahiden ayıramıyor.
 
 ## Görev 3: Klip setleri (Blender, tek referans modelde)
 
+> **Güncel:** klip işleri artık `Docs/Yardimci_Gorevler_Animasyon.md`'de tek listede (yeni savaş klipleriyle birlikte,
+> öncelik sırasıyla). Aşağıdaki tablo oraya taşındı; ikisi çelişirse oradaki geçerli.
+
 Kurallar Görev 0'dakiyle aynı: yerinde, tek referans model, set başına ayrı FBX
 (`Assets/Art/Animations/Klipler_<Set>.fbx`).
 
