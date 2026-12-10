@@ -6,7 +6,7 @@ using UnityEngine;
 public class BattalionView : MonoBehaviour
 {
     static readonly Color[] TeamColors = { new Color(0.2f, 0.45f, 1f), new Color(1f, 0.3f, 0.25f) };
-    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), BaseMapId = Shader.PropertyToID("_BaseMap");
     static GUIStyle labelStyle;
 
     public bool Selected { get; set; }
@@ -334,6 +334,8 @@ public class BattalionView : MonoBehaviour
         poleMesh ??= Resources.GetBuiltinResource<Mesh>("Cylinder.fbx"); // 2 m boy, 1 m çap, merkezde
         flagProps ??= new MaterialPropertyBlock();
         flagProps.SetColor(TeamColorId, team);
+        var emblem = MatchManager.Current != null ? MatchManager.Current.FactionOf(battalion.Team.Value)?.flagEmblem : null;
+        flagProps.SetTexture(BaseMapId, emblem != null ? emblem : Texture2D.whiteTexture);
 
         float k = battalion.Definition.bannerScale; // komutan bayrağı büyük
         Vector3 hand = bearer + look * new Vector3(0.35f, 0f, 0.15f);

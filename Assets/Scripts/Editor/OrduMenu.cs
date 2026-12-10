@@ -588,6 +588,14 @@ public static class OrduMenu
             f.factionId = id;
             f.displayName = name;
             f.units = units.Select(u => roster.units.First(r => r != null && r.name == u)).ToArray();
+            // Amblem: Art/Flags/<Millet>.png (dosya adı id'nin ilk harfi büyük: osmanli → Osmanli).
+            string flag = "Assets/Art/Flags/" + char.ToUpperInvariant(id[0]) + id.Substring(1) + ".png";
+            if (AssetImporter.GetAtPath(flag) is TextureImporter ti && ti.wrapMode != TextureWrapMode.Clamp)
+            {
+                ti.wrapMode = TextureWrapMode.Clamp; // bez kenarında karşı kenar sızmasın
+                ti.SaveAndReimport();
+            }
+            f.flagEmblem = AssetDatabase.LoadAssetAtPath<Texture2D>(flag);
             EditorUtility.SetDirty(f);
             roster.factions[i] = f;
         }

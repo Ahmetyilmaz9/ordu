@@ -1,10 +1,11 @@
 // Bölük bayrağı ve direği. Bez rüzgârda dalgalanır (vertex'te; direğe yakın kenar sabit).
-// Renk: doku × (_BaseColor ile _TeamColor arası, _TeamWeight kadar). Direk için _Wave = 0, _TeamWeight = 0.
+// Renk: dokunun beyaz yerleri takım rengini alır (_BaseColor ile _TeamColor arası, _TeamWeight kadar); beyaz olmayan
+// yerler (millet amblemi) kendi renginde kalır. Doku yoksa bez düz takım rengi. Direk için _Wave = 0, _TeamWeight = 0.
 Shader "Ordu/Flag"
 {
     Properties
     {
-        _BaseMap ("Doku (amblem, ileride)", 2D) = "white" {}
+        _BaseMap ("Amblem (beyaz zemin = takım rengi)", 2D) = "white" {}
         _BaseColor ("Renk", Color) = (1, 1, 1, 1)
         _TeamColor ("Takım rengi", Color) = (1, 1, 1, 1)
         _TeamWeight ("Takım rengi oranı", Range(0, 1)) = 1
@@ -81,7 +82,9 @@ Shader "Ordu/Flag"
 
             half4 frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
-                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * lerp(_BaseColor.rgb, _TeamColor.rgb, _TeamWeight);
+                half3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                half team = smoothstep(0.80, 0.93, min(tex.r, min(tex.g, tex.b))); // beyaz zemin (Tudor gülünün kremi 0,78: dışarıda)
+                half3 albedo = lerp(tex, tex * lerp(_BaseColor.rgb, _TeamColor.rgb, _TeamWeight), team);
                 float3 n = normalize(i.normalWS) * (front ? 1 : -1);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 half ndl = saturate(dot(n, light.direction)) * 0.75 + 0.25; // bez ışığı biraz geçirir

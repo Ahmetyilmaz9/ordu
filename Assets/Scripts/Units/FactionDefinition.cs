@@ -8,4 +8,5 @@ public class FactionDefinition : ScriptableObject
     public string factionId = "osmanli";
     public string displayName = "Osmanlı";
     public UnitDefinition[] units;
+    public Texture2D flagEmblem; // bölük bayrağı: beyaz zemin takım rengini alır, amblem kendi renginde (Art/Flags/<Millet>.png)
 }

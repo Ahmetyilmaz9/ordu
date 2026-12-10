@@ -513,7 +513,10 @@ VAT pipeline, minyon modelleri, duman, LOD.
 > kırmızı/mavi = kumaş), varsa dokunmaz → modelci Blender'da elle düzeltir (`Docs/Modelci_Rehberi.md`).
 > Yay maskesi elle siyah yapıldı (bordo cilalı yay mavi olmasın). Bayrak: sancaktarın elinde direk + takım
 > renginde dalgalanan bez (`Shaders/Flag.shader`, `BattalionView.DrawFlag`, materyaller `Roster`'da); rüzgâr
-> haritada tek yön. Kestirme: bayrak gölge atmıyor, amblem yok (düz renk).
+> haritada tek yön. Kestirme: bayrak gölge atmıyor. **Millet amblemi (2026-12-10):** `FactionDefinition.flagEmblem`
+> (`Art/Flags/<Millet>.png`, `SetupFactions` bağlar); `MatchManager.TeamFactions` (iki takımın milleti, ordular sahaya
+> çıkarken açılır) → `BattalionView.DrawFlag` dokuyu verir. `Ordu/Flag` shader'ı dokunun beyaz yerlerini takım rengine
+> boyar, amblemi kendi renginde bırakır (eşik 0,80–0,93; Tudor gülünün kremi 0,78 dışarıda). Arka yüzde amblem aynalı.
 > **LOD: yapıldı, ölçüldü (2026-12-01).** Unity Mesh LOD (`VatBaker.GenerateLods`, **Ordu → Modeller → VAT
 > LOD Üret**, pişirmede otomatik): aynı vertex'ler, seyreltilmiş üçgenler → VAT dokuları her seviyede geçerli;
 > 4 seviye, en uzakta üçgen ~%12. `BattalionView` bölük başına seçer (kameradan bölüğün en yakın noktasına:

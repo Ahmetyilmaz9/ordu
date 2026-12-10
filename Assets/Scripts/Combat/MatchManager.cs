@@ -30,6 +30,15 @@ public class MatchManager : NetworkBehaviour
     public readonly NetworkVariable<ulong> Owner1 = new NetworkVariable<ulong>(ulong.MaxValue);
     public readonly NetworkVariable<byte> LeaderLostMask = new NetworkVariable<byte>(); // bit t = takım t'nin komutanı düştü
 
+    // Takımların milleti, savaş başlarken açılır (bayrak amblemi için): alt 4 bit takım 0, üst 4 bit takım 1; 0xF = yok.
+    public readonly NetworkVariable<byte> TeamFactions = new NetworkVariable<byte>(0xFF);
+
+    public FactionDefinition FactionOf(int team)
+    {
+        int f = (TeamFactions.Value >> (team * 4)) & 0xF;
+        return roster.factions != null && f < roster.factions.Length ? roster.factions[f] : null;
+    }
+
     public UnitRoster Roster => roster;
 
     readonly byte[][] armies = new byte[2][];
@@ -144,6 +153,7 @@ public class MatchManager : NetworkBehaviour
 
             case MatchPhase.ArmySelect:
                 if (!bothReady && !timeUp) return;
+                TeamFactions.Value = (byte)((factions[0] & 0xF) | (factions[1] << 4));
                 for (int t = 0; t < 2; t++)
                     spawner.SpawnArmy((byte)t, BalanceStats.ArmyOverride(t, roster) ??
                         roster.ToGlobal(factions[t], armies[t] ?? DefaultArmy(factions[t]))); // süre bittiyse varsayılan

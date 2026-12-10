@@ -121,7 +121,7 @@ NOTLAR.md   her teslim: üçgen/vertex sayısı, boy, içerdiği klipler, sorunl
 Kontrol listesi `Docs/Yardimci_Gorevler_Milletler.md`'nin sonunda. Süvarilerde ek olarak: at ve binici **Sipahi ile
 yan yana** ekran görüntüsü (aynı ölçekte, ama başlıktan ve at örtüsünden hemen ayırt ediliyor).
 
-**Bayrak amblemleri tamam** (`Assets/Art/Flags/`); oyuna bağlamak programcı işi.
+**Bayrak amblemleri tamam ve oyunda** (`Assets/Art/Flags/`): her bölük bayrağında milletin amblemi görünüyor.
 
 ---
 
