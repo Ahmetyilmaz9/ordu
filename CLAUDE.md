@@ -863,7 +863,13 @@ topçuyu 3. sıraya (korunur, maç başına ~115 öldürme), bazılarında 2. s�
 `ArmyRules.Layout(..., breakBefore)` + `BackRole`. Sonra 6 eşleşme × 40 (`Tools/Denge/hepsi.sh`): İng–Fr 25–15, İng–Hab
 27–13, İng–Osm 32–8, Fr–Hab 26–14, Fr–Osm 39–1, Osm–Hab 38–2; toplam İngiltere %70, Fransa %67, Osmanlı %39, Habsburg %24;
 güney/kuzey 117–123. **Dengelenmedi**: diziliş tutarlı ama denge değerleri eski dizilişe göre ayarlanmıştı, yeniden
-ayarlanmalı (önce en uç: Fr–Osm, Osm–Hab). (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
+ayarlanmalı (önce en uç: Fr–Osm, Osm–Hab).
+**Bot dizilişi karışık + 4 millet ayarı (2026-12-10).** Bot ön gruptaki bölüklerin sırasını her maçta karıştırıyor
+(`BattalionSpawner`, komutan+topçu arkada sabit); sabit diziliş hep aynı bölük eşleşmelerini üretip sonucu uç yapıyordu
+(Osm–Hab 38–2 → 21–19, Fr–Osm 39–1 → 24–16). Değerler: gendarme att 46, zırh 55, şarj 0,18; landsknecht att/def 32;
+İspanyol arkebüz isabet 0,30; uzun yay menzil 82, AP 8; billman att 31, def 31, zırh 22. Son ölçüm (6 × 40): Fr–İng 17–23,
+Fr–Hab 19–21, Hab–İng 28–12, Fr–Osm 24–16, Hab–Osm 21–19, Osm–İng 23–17; toplam Habsburg %58, Fransa %50, Osmanlı %48,
+İngiltere %43; güney/kuzey 118–122. Kalan uç: Habsburg–İngiltere 28–12. 40 maçta ±8 gürültü olağan. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
 ordularda (2 piyade, 2 yay, 2 tüfek, süvari, kargı) Habsburg 20–0: kompozisyon değerlerden baskın. Sipahi ordunun en
 verimlisi (asker başına 1,6 öldürme). Habsburg değerleri Osmanlı karşılıklarına yaklaştırıldı (disiplin eşit).
 

@@ -25,8 +25,8 @@ MonoBehaviour:
   acceleration: 1.5
   formationChangeTime: 4.5
   transitionSpeedFactor: 0.4
-  meleeAttack: 30
-  meleeDefense: 30
+  meleeAttack: 32
+  meleeDefense: 32
   weaponDamage: 25
   armorPiercing: 6
   armor: 21

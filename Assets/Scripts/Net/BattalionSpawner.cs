@@ -69,6 +69,18 @@ public class BattalionSpawner : MonoBehaviour
         // Diziliş role göre (roster sırasına göre değil): yoksa ortak birimler (komutan, topçu) bazı milletlerde
         // ön sıranın başına düşer. Sıralama kararlı.
         units = units.OrderBy(u => ArmyRules.RoleOrder(roster.units[u])).ToList();
+        // Bot: ön gruptaki (komutan + topçu dışı) sıra her maçta karışık. Sabit diziliş hep aynı bölük eşleşmelerini
+        // üretiyordu; denge testinde sonuç birim gücünü değil o eşleşmeleri ölçüyordu. Oyuncu zaten kendi dizer.
+        if (IsBot(team))
+        {
+            int front = units.FindIndex(u => ArmyRules.RoleOrder(roster.units[u]) >= ArmyRules.BackRole);
+            if (front < 0) front = units.Count;
+            for (int i = front - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (units[i], units[j]) = (units[j], units[i]);
+            }
+        }
 
         var widths = new float[units.Count];
         for (int i = 0; i < widths.Length; i++)

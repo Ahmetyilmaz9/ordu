@@ -404,7 +404,7 @@ public static class OrduMenu
         {
             d.unitId = "landsknecht"; d.displayName = "Landsknecht"; d.factionId = "habsburg";
             d.walkSpeed = 1.5f; d.runSpeed = 4f; d.acceleration = 1.5f;
-            d.meleeAttack = 30f; d.meleeDefense = 30f; d.weaponDamage = 25f; d.armorPiercing = 6f; d.armor = 21f; // azaptan biraz iyi silah, moral aynı
+            d.meleeAttack = 32f; d.meleeDefense = 32f; d.weaponDamage = 25f; d.armorPiercing = 6f; d.armor = 21f; // azaptan biraz iyi silah, moral aynı
             d.discipline = 0.9f; d.chargeImpact = 0.05f;
         }),
         ("Habsburg_LandsknechtKargili", d =>
@@ -435,7 +435,7 @@ public static class OrduMenu
             d.meleeAttack = 20f; d.meleeDefense = 15f; d.weaponDamage = 20f; d.armorPiercing = 5f; d.armor = 22f;
             d.discipline = 1.1f; d.chargeImpact = 0.03f;
             d.range = 50f; d.reloadTime = 18f; d.shootingRanks = 2;
-            d.missileAccuracy = 0.28f; d.missileDamage = 36f; d.missileArmorPiercing = 55f; // salvosu yeniçeriden zayıf
+            d.missileAccuracy = 0.30f; d.missileDamage = 36f; d.missileArmorPiercing = 55f; // salvosu yeniçeriden zayıf
             d.firearmMoraleMultiplier = 2f; d.missileSpeed = 350f;
         }),
         ("Habsburg_AgirSuvari", d =>
@@ -502,9 +502,9 @@ public static class OrduMenu
             d.unitId = "gendarme"; d.displayName = "Gendarme"; d.factionId = "fransa";
             d.maxSlots = 2; d.soldierCount = 40; d.defaultWidth = 10; d.slotSpacing = 2f;
             d.walkSpeed = 2.8f; d.runSpeed = 7.8f; d.acceleration = 2.6f; d.staminaDrainPerSec = 1f / 26f;
-            d.meleeAttack = 50f; d.meleeDefense = 36f; d.weaponDamage = 36f; d.armorPiercing = 14f; d.armor = 60f;
+            d.meleeAttack = 46f; d.meleeDefense = 36f; d.weaponDamage = 36f; d.armorPiercing = 14f; d.armor = 55f;
             d.mounted = true; d.discipline = 1.3f;
-            d.chargeImpact = 0.22f;                                          // oyundaki en sert şarj
+            d.chargeImpact = 0.18f;                                          // oyundaki en sert şarj (denge: 0,22 fazlaydı)
             d.soldierScale = 1.15f; d.sightRange = 70f;
         }),
 
@@ -513,7 +513,7 @@ public static class OrduMenu
         {
             d.unitId = "billman"; d.displayName = "Billman"; d.factionId = "ingiltere";
             d.walkSpeed = 1.5f; d.runSpeed = 4f; d.acceleration = 1.5f;
-            d.meleeAttack = 29f; d.meleeDefense = 30f; d.weaponDamage = 25f; d.armorPiercing = 12f; d.armor = 20f; // teber zırh deler
+            d.meleeAttack = 31f; d.meleeDefense = 31f; d.weaponDamage = 25f; d.armorPiercing = 12f; d.armor = 22f; // teber zırh deler
             d.bonusVsMounted = 12f;                                          // kanca atlıyı indirir
             d.discipline = 1.0f; d.chargeImpact = 0.05f;
         }),
@@ -534,8 +534,8 @@ public static class OrduMenu
             d.walkSpeed = 1.6f; d.runSpeed = 4.2f; d.acceleration = 1.6f;
             d.meleeAttack = 20f; d.meleeDefense = 14f; d.weaponDamage = 18f; d.armorPiercing = 2f; d.armor = 12f; // okçudan sağlam
             d.discipline = 0.9f; d.chargeImpact = 0.03f;
-            d.range = 85f; d.reloadTime = 3.2f; d.shootingRanks = 0; d.missileSpeed = 45f;   // menzil okçudan +%20
-            d.missileAccuracy = 0.12f; d.missileDamage = 23f; d.missileArmorPiercing = 10f;  // zırh delme orta
+            d.range = 82f; d.reloadTime = 3.2f; d.shootingRanks = 0; d.missileSpeed = 45f;   // menzil okçudan +%17
+            d.missileAccuracy = 0.12f; d.missileDamage = 23f; d.missileArmorPiercing = 8f;   // zırh delme hafif-orta
         }),
         ("Ingiltere_Arkebuzcu", d =>
         {
