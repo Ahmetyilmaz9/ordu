@@ -874,7 +874,11 @@ Fr–Hab 19–21, Hab–İng 28–12, Fr–Osm 24–16, Hab–Osm 21–19, Osm�
 askerlerine göre oyun tarzı kurmak için seçer. Hedef yalnızca genel kazanma oranlarının yakın olması. Fazla güçlü bir
 milletin imza birimine dokunma (gendarme şarjı, uzun yay menzili, İsviçre kargısı, Osmanlı tüfek/topçu); açığı zayıf
 yönünden, slot sınırından ya da destek birimlerinden kapat. Not: 42f941a'daki gendarme ve uzun yay kırpması bu ilkeye
-ters; bir sonraki denge işinde geri alınıp açık başka yerden kapatılmalı. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
+ters; bir sonraki denge işinde geri alınıp açık başka yerden kapatılmalı. → **Yapıldı (2026-12-10):** gendarme (att 50, zırh 60,
+şarj 0,22) ve uzun yay (menzil 85, AP 10) geri alındı; açık zayıf yönlerden: aventurier att 25, def 23; Fransız arbaletçi
+hasar 22; billman 29/30/20'ye döndü. Ölçüm (6 × 40): Fr–İng 18–22, Fr–Hab 20–20, Hab–İng 15–25, Fr–Osm 20–20,
+Hab–Osm 21–19, Osm–İng 13–27; toplam İngiltere %62, Fransa %48, Habsburg %47, Osmanlı %43. Sıradaki: İngiltere biraz
+güçlü; uzun yaya dokunmadan zayıf yönünden (demi-lancer, arkebüzcü, billman) kırp. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
 ordularda (2 piyade, 2 yay, 2 tüfek, süvari, kargı) Habsburg 20–0: kompozisyon değerlerden baskın. Sipahi ordunun en
 verimlisi (asker başına 1,6 öldürme). Habsburg değerleri Osmanlı karşılıklarına yaklaştırıldı (disiplin eşit).
 

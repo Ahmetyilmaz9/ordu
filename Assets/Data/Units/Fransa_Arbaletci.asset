@@ -40,7 +40,7 @@ MonoBehaviour:
   range: 65
   reloadTime: 6
   missileAccuracy: 0.15
-  missileDamage: 24
+  missileDamage: 22
   missileArmorPiercing: 20
   shootingRanks: 0
   firearmMoraleMultiplier: 1
