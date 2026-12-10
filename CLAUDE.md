@@ -57,7 +57,7 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
   +%1,5/m (+%25 / −%15 sınır, `Battalion.RangeAgainst`), yakın dövüş ve şarj ±%1,5/m (±%15), görüş +2 m/m (+40 / −20);
   yokuş yukarı yavaş (`SlopeSpeedFactor`). Orman: yürüme ×0,75 (atlı ×0,55), şarj ×0,3 (içinde ya da içine), ormandaki
   hedefe ok/kurşun ×0,5, ormandaki bölük en fazla 35 m'den görülür (pusu). Gülleye orman etkisi yok. Ağaçlar görsel,
-  askerler içinden geçer. Bot araziyi bilmez. Mini harita tepe (açık) ve ormanı (koyu) gösterir.
+  askerler içinden geçer. Bot araziyi bilmez ve bilmeyecek (aşağıdaki bot kararı). Mini harita tepe (açık) ve ormanı (koyu) gösterir.
 
 ### Birim seti
 
@@ -395,6 +395,8 @@ Formasyon tipleri, süreli geçiş, sağ tıkı sürükleyerek hem konum hem yö
 Bölük-vs-bölük çarpışma çözümü, temas cephesi, kanat çarpanı, tekil asker ölümü
 (yöne göre indeks seçimi + bit maskesi senkronu), hıza bağlı şarj + yorgunluk.
 **Basit bot:** sunucuda, oyuncuyla aynı emir yolundan "en yakın düşmana yürü-saldır".
+**Bot kararı (kullanıcı, 2026-12-10):** oyun online 1v1; bot yalnız test aracı (build testi, denge ölçümü). Bota
+yeni beceri (arazi, taktik) eklenmez; oyun özellikleri bot için iş çıkarmaz.
 
 > **Yapıldı ve test edildi.** `Combat/`: `AliveMask` (256 bit), `CombatMath` (saf:
 > dikdörtgen teması, vurulan kenar, temas cephesi, yöne göre ölüm, kanat/arka çarpanı),
