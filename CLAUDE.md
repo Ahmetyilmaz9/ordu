@@ -878,7 +878,10 @@ ters; bir sonraki denge işinde geri alınıp açık başka yerden kapatılmalı
 şarj 0,22) ve uzun yay (menzil 85, AP 10) geri alındı; açık zayıf yönlerden: aventurier att 25, def 23; Fransız arbaletçi
 hasar 22; billman 29/30/20'ye döndü. Ölçüm (6 × 40): Fr–İng 18–22, Fr–Hab 20–20, Hab–İng 15–25, Fr–Osm 20–20,
 Hab–Osm 21–19, Osm–İng 13–27; toplam İngiltere %62, Fransa %48, Habsburg %47, Osmanlı %43. Sıradaki: İngiltere biraz
-güçlü; uzun yaya dokunmadan zayıf yönünden (demi-lancer, arkebüzcü, billman) kırp. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
+güçlü; uzun yaya dokunmadan zayıf yönünden (demi-lancer, arkebüzcü, billman) kırp. → **Yapıldı:** demi-lancer att 36, def 26,
+zırh 34; billman att 27, def 28; İngiliz arkebüz isabet 0,23. Ölçüm (6 × 40): Fr–İng 23–17, Fr–Hab 20–20, Hab–İng 18–22,
+Fr–Osm 20–20, Hab–Osm 21–19, Osm–İng 17–23; **toplam İngiltere %52, Fransa %52, Habsburg %49, Osmanlı %47** (gürültü
+içinde). Bu, asimetrik dengenin başlangıç noktası. (4) Sonuç: varsayılan ordular Osmanlı 36 – Habsburg 24 (60 maç; başta 33–7). Rol eşli
 ordularda (2 piyade, 2 yay, 2 tüfek, süvari, kargı) Habsburg 20–0: kompozisyon değerlerden baskın. Sipahi ordunun en
 verimlisi (asker başına 1,6 öldürme). Habsburg değerleri Osmanlı karşılıklarına yaklaştırıldı (disiplin eşit).
 

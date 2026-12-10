@@ -513,7 +513,7 @@ public static class OrduMenu
         {
             d.unitId = "billman"; d.displayName = "Billman"; d.factionId = "ingiltere";
             d.walkSpeed = 1.5f; d.runSpeed = 4f; d.acceleration = 1.5f;
-            d.meleeAttack = 29f; d.meleeDefense = 30f; d.weaponDamage = 25f; d.armorPiercing = 12f; d.armor = 20f; // teber zırh deler
+            d.meleeAttack = 27f; d.meleeDefense = 28f; d.weaponDamage = 25f; d.armorPiercing = 12f; d.armor = 20f; // teber zırh deler
             d.bonusVsMounted = 12f;                                          // kanca atlıyı indirir
             d.discipline = 1.0f; d.chargeImpact = 0.05f;
         }),
@@ -545,7 +545,7 @@ public static class OrduMenu
             d.meleeAttack = 20f; d.meleeDefense = 15f; d.weaponDamage = 20f; d.armorPiercing = 5f; d.armor = 20f;
             d.discipline = 1.0f; d.chargeImpact = 0.03f;
             d.range = 50f; d.reloadTime = 18f; d.shootingRanks = 2;
-            d.missileAccuracy = 0.26f; d.missileDamage = 34f; d.missileArmorPiercing = 50f;
+            d.missileAccuracy = 0.23f; d.missileDamage = 34f; d.missileArmorPiercing = 50f;
             d.firearmMoraleMultiplier = 2f; d.missileSpeed = 350f;
         }),
         ("Ingiltere_DemiLancer", d =>
@@ -553,7 +553,7 @@ public static class OrduMenu
             d.unitId = "demi_lancer"; d.displayName = "Demi-lancer"; d.factionId = "ingiltere";
             d.soldierCount = 50; d.defaultWidth = 10; d.slotSpacing = 2f;
             d.walkSpeed = 3f; d.runSpeed = 8f; d.acceleration = 2.8f; d.staminaDrainPerSec = 1f / 30f;
-            d.meleeAttack = 40f; d.meleeDefense = 28f; d.weaponDamage = 30f; d.armorPiercing = 9f; d.armor = 38f; // orta, zayıf
+            d.meleeAttack = 36f; d.meleeDefense = 26f; d.weaponDamage = 30f; d.armorPiercing = 9f; d.armor = 34f; // orta, zayıf
             d.mounted = true; d.discipline = 1.0f;
             d.chargeImpact = 0.13f;
             d.soldierScale = 1.1f; d.sightRange = 80f;
