@@ -25,6 +25,7 @@ public static class VatBaker
         public string refClip; public float refTime; // yön bu pozda verilir (boşsa dinlenme pozu)
         public string toward;                        // doluysa uzun eksen el kemiğinden bu kemiğe (iki elle tutulan silah)
         public bool hand; public Vector3 handPos, handTip, handPalm; // el kemiğinin yerel uzayında sabit bağlama (yardımcının tablosu)
+        public string[] onlyIn; // doluysa silah yalnız bu kliplerde görünür (öbürlerinde sıfır ölçek): aynı silahın iki tutuşu
     }
 
     struct Unit
@@ -81,7 +82,7 @@ public static class VatBaker
         {
             // Osmanlı azap (kılıç + kalkan). Temel klipler ortak dosyadan, saldırı eski askerin kılıç kombosundan.
             asset = "Test_Piyade", model = "Osmanli_Azap/Osmanli_Azap.fbx",
-            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", "Models/Soldier/Soldier.fbx>Attack"), ("Die", Temel + "Die") },
+            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", "Models/Soldier/Soldier.fbx>Attack"), ("Die", Temel + "Die") }.With(Fight()),
             weapons = new[]
             {
                 W("Sword", "mixamorig:RightHand", 0.9f, 0.08f, Vector3.forward, Vector3.right),
@@ -93,26 +94,28 @@ public static class VatBaker
         {
             // Osmanlı azap mızraklı: aynı azap modeli + kısa mızrak (3 m, dipten 1 m'den tutulur).
             asset = "Kargili", model = "Osmanli_Azap/Osmanli_Azap.fbx",
-            clips = new[] { ("Idle", UltraClip + "Combat_Stance"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"), ("Die", Temel + "Die") },
-            weapons = new[] { Ref(W("Mizrak_Kisa", "mixamorig:RightHand", 3.0f, 0.33f, Vector3.up, Vector3.right), UltraClip + "Combat_Stance", 0.5f) },
+            clips = PikeClips.With(Fight(pike: true)),
+            weapons = new[] { HandW("Mizrak_Kisa", 3.0f) },
             textures = Tex("Osmanli_Azap/Osmanli_Azap"),
         },
         new Unit
         {
             asset = "Okcu", model = "Okcu/Okcu.fbx",
-            clips = new[] { ("Idle", "Idle_9"), ("Walk", "Walking"), ("Run", "Running"), ("Attack", "Weapon_Combo_2"), ("Fire", "Archery_Shot"), ("Die", "dying_backwards") },
+            clips = new[] { ("Idle", "Idle_9"), ("Walk", "Walking"), ("Run", "Running"), ("Attack", "Weapon_Combo_2"), ("Fire", "Archery_Shot"), ("Die", "dying_backwards") }.With(Fight()),
             weapons = new[] { Ref(W("Bow", "mixamorig:LeftHand", 1.3f, 0.5f, Vector3.up, Vector3.right), "Archery_Shot", 0.7f) },
         },
         new Unit
         {
             asset = "Tufekli", model = "Musketeer/Musketeer.fbx",
-            clips = new[] { ("Idle", "Idle"), ("Walk", "Walk"), ("Run", "Run"), ("Attack", "Attack"), ("Fire", "Fire"), ("Die", "Die") },
+            clips = new[] { ("Idle", "Idle"), ("Walk", "Walk"), ("Run", "Run"), ("Attack", "Attack"), ("Fire", "Fire"), ("Die", "Die") }.With(Fight()),
             weapons = new Weapon[0],
         },
         new Unit
         {
             asset = "Sipahi", model = "Sipahi/Sipahi.fbx",
-            clips = new[] { ("Idle", "Cavalry_Idle"), ("Walk", "Cavalry_Walk"), ("Run", "Cavalry_Gallop"), ("Attack", "Cavalry_Gallop_SwordSwing"), ("Die", "Cavalry_Die") },
+            clips = new[] { ("Idle", "Cavalry_Idle"), ("Walk", "Cavalry_Walk"), ("Run", "Cavalry_Gallop"), ("Attack", "Cavalry_Gallop_SwordSwing"), ("Die", "Cavalry_Die"),
+                            (VatModel.Stagger, SuvariCarp + "AtSendele"), (VatModel.Rear, SuvariCarp + "SahaKalk"),
+                            (VatModel.Back, SuvariCarp + "AtGeriAdim"), (VatModel.Flee, SuvariCarp + "AtPanik") },
             weapons = new Weapon[0],
             textures = new Dictionary<string, string>
             {
@@ -131,8 +134,34 @@ public static class VatBaker
     };
 
     const string IkiElli = "Animations/Klipler_IkiElliKilic.fbx>", Arbalet = "Animations/Klipler_Arbalet.fbx>";
+    const string Carp = "Animations/Klipler_Carpisma.fbx>", Itis = "Animations/Klipler_Itisme.fbx>", KargiClip = "Animations/Klipler_Kargi.fbx>";
+    const string ArkebuzClip = "Animations/Klipler_Arkebuz.fbx>", SuvariCarp = "Animations/Klipler_SuvariCarpisma.fbx>";
+
+    // Gerçekçi savaş klipleri (yardımcının 6. partisi). Kargılı uzun silahla itişme ve panik kaçışı oynatmaz (kargı
+    // yere/yan askere girer): itişte hazır duruş kalır, kaçışta koşu.
+    static (string, string)[] Fight(bool pike = false) => pike
+        ? new[] { (VatModel.Stagger, Carp + "Sendele"), (VatModel.FallRise, Carp + "DusKalk"), (VatModel.Guard, KargiClip + "Pike_Ready"),
+                  (VatModel.Back, Itis + "GeriYuru") }
+        : new[] { (VatModel.Stagger, Carp + "Sendele"), (VatModel.FallRise, Carp + "DusKalk"), (VatModel.Guard, Itis + "SavasDurusu"),
+                  (VatModel.Back, Itis + "GeriYuru"), (VatModel.Push, Itis + "Itis"), (VatModel.Flee, Itis + "PanikKos") };
+    static (string, string)[] With(this (string, string)[] a, (string, string)[] b) => a.Concat(b).ToArray();
+
+    // Kargı seti: hazır duruş (iki elle alçak) ve itme; silah yardımcının sağ el bağlamasıyla (origin dipten 0,75 m).
+    static (string, string)[] PikeClips => new[] { ("Idle", KargiClip + "Pike_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"),
+        ("Attack", KargiClip + "Pike_Attack"), ("Die", Temel + "Die") };
+    // Arkebüz iki tutuşla: nişan ve ateşte iki elle (ateş pozunda sağ elden sol ele, namlu hedefe); öbür kliplerde
+    // yardımcının sağ el bağlamasıyla (beklemede dik, namlu yukarı). Her klipte yalnız biri görünür.
+    static readonly string[] MusketPose = { VatModel.Attack, VatModel.Fire };
+    static Weapon[] ArkebuzWeapons => new[]
+    {
+        WithOnly(HandW("Arkebuz", 1.35f), VatModel.Idle, VatModel.Walk, VatModel.Run, VatModel.Die, VatModel.Stagger, VatModel.FallRise, VatModel.Guard, VatModel.Back, VatModel.Push, VatModel.Flee),
+        WithOnly(TwoHandW("Arkebuz", 1.35f, -1f, MusketClip + "Fire", 0.3f, Vector3.up), MusketPose),
+    };
+    static Weapon WithOnly(Weapon w, params string[] clips) { w.onlyIn = clips; return w; }
+    // Arkebüz: bekleme yardımcının (namlu yukarı), yürüyüş/nişan/ateş tüfeklinin.
+    static (string, string)[] ArkebuzClips => new[] { ("Idle", ArkebuzClip + "Arquebus_Idle"), ("Walk", MusketClip + "Walk"), ("Run", MusketClip + "Run"),
+        ("Attack", MusketClip + "Attack"), ("Fire", MusketClip + "Fire"), ("Die", Temel + "Die") };
     const string SoldierClip = "Models/Soldier/Soldier.fbx>", MusketClip = "Models/Musketeer/Musketeer.fbx>";
-    const string ArkebuzPrefab = "Weapons/Arkebuz_Gecici/Arkebuz_Gecici.prefab";
 
     // Habsburg (v2). Temel klipler ortak; rol klipleri yardımcının setlerinden; arkebüzcü tüfeklinin kliplerini kullanır.
     static readonly Unit[] HabsburgUnits =
@@ -140,21 +169,21 @@ public static class VatBaker
         new Unit
         {
             asset = "Habsburg_Landsknecht", model = "Habsburg_Landsknecht/Habsburg_Landsknecht.fbx",
-            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", SoldierClip + "Attack"), ("Die", Temel + "Die") },
+            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", SoldierClip + "Attack"), ("Die", Temel + "Die") }.With(Fight()),
             weapons = new[] { W("Katzbalger", "mixamorig:RightHand", 0.83f, 0.12f, Vector3.forward, Vector3.right) },
             textures = Tex("Habsburg_Landsknecht/Habsburg_Landsknecht"),
         },
         new Unit
         {
             asset = "Habsburg_LandsknechtKargili", model = "Habsburg_Landsknecht/Habsburg_Landsknecht.fbx",
-            clips = new[] { ("Idle", UltraClip + "Combat_Stance"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"), ("Die", Temel + "Die") },
-            weapons = new[] { Ref(W("Kargi_Uzun", "mixamorig:RightHand", 5.0f, 0.32f, Vector3.up, Vector3.right), UltraClip + "Combat_Stance", 0.5f) },
+            clips = PikeClips.With(Fight(pike: true)),
+            weapons = new[] { HandW("Kargi_Uzun", 5.0f) },
             textures = Tex("Habsburg_Landsknecht/Habsburg_Landsknecht"),
         },
         new Unit
         {
             asset = "Habsburg_Doppelsoldner", model = "Habsburg_Doppelsoldner/Habsburg_Doppelsoldner.fbx",
-            clips = new[] { ("Idle", IkiElli + "TwoHand_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", IkiElli + "TwoHand_Attack"), ("Die", Temel + "Die") },
+            clips = new[] { ("Idle", IkiElli + "TwoHand_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", IkiElli + "TwoHand_Attack"), ("Die", Temel + "Die") }.With(Fight()),
             weapons = new[] { HandW("Zweihander", 1.71f) },
             textures = Tex("Habsburg_Doppelsoldner/Habsburg_Doppelsoldner"),
         },
@@ -162,16 +191,15 @@ public static class VatBaker
         {
             asset = "Habsburg_Arbaletci", model = "Habsburg_Arbaletci/Habsburg_Arbaletci.fbx",
             clips = new[] { ("Idle", Arbalet + "Crossbow_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"),
-                            ("Fire", Arbalet + "Crossbow_Aim_Fire"), ("Reload", Arbalet + "Crossbow_Reload"), ("Die", Temel + "Die") },
+                            ("Fire", Arbalet + "Crossbow_Aim_Fire"), ("Reload", Arbalet + "Crossbow_Reload"), ("Die", Temel + "Die") }.With(Fight()),
             weapons = new[] { HandW("Arbalet", 1.04f) },
             textures = Tex("Habsburg_Arbaletci/Habsburg_Arbaletci"),
         },
         new Unit
         {
             asset = "Habsburg_IspanyolArkebuzcu", model = "Habsburg_IspanyolArkebuzcu/Habsburg_IspanyolArkebuzcu.fbx",
-            clips = new[] { ("Idle", MusketClip + "Idle"), ("Walk", MusketClip + "Walk"), ("Run", MusketClip + "Run"), ("Attack", MusketClip + "Attack"),
-                            ("Fire", MusketClip + "Fire"), ("Die", Temel + "Die") },
-            weapons = new[] { TwoHandW(ArkebuzPrefab, 1.3f, -1f, MusketClip + "Fire", 0.3f, Vector3.up) },
+            clips = ArkebuzClips.With(Fight()),
+            weapons = ArkebuzWeapons,
             textures = Tex("Habsburg_IspanyolArkebuzcu/Habsburg_IspanyolArkebuzcu"),
         },
     };
@@ -182,31 +210,30 @@ public static class VatBaker
         new Unit
         {
             asset = "Fransa_Aventurier", model = "Fransa_Aventurier/Fransa_Aventurier.fbx",
-            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", SoldierClip + "Attack"), ("Die", Temel + "Die") },
+            clips = new[] { ("Idle", Temel + "Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", SoldierClip + "Attack"), ("Die", Temel + "Die") }.With(Fight()),
             weapons = new[] { W("Sword", "mixamorig:RightHand", 0.9f, 0.08f, Vector3.forward, Vector3.right) }, // kalkansız: ucuz
             textures = Tex("Fransa_Aventurier/Fransa_Aventurier"),
         },
         new Unit
         {
             asset = "Fransa_IsvicreliKargili", model = "Fransa_IsvicreliKargili/Fransa_IsvicreliKargili.fbx",
-            clips = new[] { ("Idle", UltraClip + "Combat_Stance"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"), ("Die", Temel + "Die") },
-            weapons = new[] { Ref(W("Kargi_Uzun", "mixamorig:RightHand", 5.0f, 0.32f, Vector3.up, Vector3.right), UltraClip + "Combat_Stance", 0.5f) },
+            clips = PikeClips.With(Fight(pike: true)),
+            weapons = new[] { HandW("Kargi_Uzun", 5.0f) },
             textures = Tex("Fransa_IsvicreliKargili/Fransa_IsvicreliKargili"),
         },
         new Unit
         {
             asset = "Fransa_Arbaletci", model = "Fransa_Arbaletci/Fransa_Arbaletci.fbx",
             clips = new[] { ("Idle", Arbalet + "Crossbow_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"),
-                            ("Fire", Arbalet + "Crossbow_Aim_Fire"), ("Reload", Arbalet + "Crossbow_Reload"), ("Die", Temel + "Die") },
+                            ("Fire", Arbalet + "Crossbow_Aim_Fire"), ("Reload", Arbalet + "Crossbow_Reload"), ("Die", Temel + "Die") }.With(Fight()),
             weapons = new[] { HandW("Arbalet", 1.04f) },
             textures = Tex("Fransa_Arbaletci/Fransa_Arbaletci"),
         },
         new Unit
         {
             asset = "Fransa_GaskonArkebuzcu", model = "Fransa_GaskonArkebuzcu/Fransa_GaskonArkebuzcu.fbx",
-            clips = new[] { ("Idle", MusketClip + "Idle"), ("Walk", MusketClip + "Walk"), ("Run", MusketClip + "Run"), ("Attack", MusketClip + "Attack"),
-                            ("Fire", MusketClip + "Fire"), ("Die", Temel + "Die") },
-            weapons = new[] { TwoHandW(ArkebuzPrefab, 1.3f, -1f, MusketClip + "Fire", 0.3f, Vector3.up) },
+            clips = ArkebuzClips.With(Fight()),
+            weapons = ArkebuzWeapons,
             textures = Tex("Fransa_GaskonArkebuzcu/Fransa_GaskonArkebuzcu"),
         },
     };
@@ -220,31 +247,30 @@ public static class VatBaker
         new Unit
         {
             asset = "Ingiltere_Billman", model = "Ingiltere_Billman/Ingiltere_Billman.fbx",
-            clips = new[] { ("Idle", TeberClip + "Halberd_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", TeberClip + "Halberd_Attack"), ("Die", Temel + "Die") },
+            clips = new[] { ("Idle", TeberClip + "Halberd_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", TeberClip + "Halberd_Attack"), ("Die", Temel + "Die") }.With(Fight()),
             weapons = new[] { HandW("Teber", 2.27f) },
             textures = Tex("Ingiltere_Billman/Ingiltere_Billman"),
         },
         new Unit
         {
             asset = "Ingiltere_Kargili", model = "Ingiltere_Kargili/Ingiltere_Kargili.fbx",
-            clips = new[] { ("Idle", UltraClip + "Combat_Stance"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"), ("Die", Temel + "Die") },
-            weapons = new[] { Ref(W("Kargi_Uzun", "mixamorig:RightHand", 5.0f, 0.32f, Vector3.up, Vector3.right), UltraClip + "Combat_Stance", 0.5f) },
+            clips = PikeClips.With(Fight(pike: true)),
+            weapons = new[] { HandW("Kargi_Uzun", 5.0f) },
             textures = Tex("Ingiltere_Kargili/Ingiltere_Kargili"),
         },
         new Unit
         {
             asset = "Ingiltere_UzunYayOkcusu", model = "Ingiltere_UzunYayOkcusu/Ingiltere_UzunYayOkcusu.fbx",
             clips = new[] { ("Idle", UzunYay + "Longbow_Idle"), ("Walk", Temel + "Walk"), ("Run", Temel + "Run"), ("Attack", UltraClip + "Weapon_Combo_2"),
-                            ("Fire", UzunYay + "Longbow_Draw_Fire"), ("Die", Temel + "Die") },
+                            ("Fire", UzunYay + "Longbow_Draw_Fire"), ("Die", Temel + "Die") }.With(Fight()),
             weapons = new[] { HandWL("Uzun_Yay", 1.93f) },
             textures = Tex("Ingiltere_UzunYayOkcusu/Ingiltere_UzunYayOkcusu"),
         },
         new Unit
         {
             asset = "Ingiltere_Arkebuzcu", model = "Ingiltere_Billman/Ingiltere_Billman.fbx",
-            clips = new[] { ("Idle", MusketClip + "Idle"), ("Walk", MusketClip + "Walk"), ("Run", MusketClip + "Run"), ("Attack", MusketClip + "Attack"),
-                            ("Fire", MusketClip + "Fire"), ("Die", Temel + "Die") },
-            weapons = new[] { TwoHandW(ArkebuzPrefab, 1.3f, -1f, MusketClip + "Fire", 0.3f, Vector3.up) },
+            clips = ArkebuzClips.With(Fight()),
+            weapons = ArkebuzWeapons,
             textures = Tex("Ingiltere_Billman/Ingiltere_Billman"),
         },
     };
@@ -257,7 +283,6 @@ public static class VatBaker
     {
         ModelImport.SetupMusketeer();
         ModelImport.SetupTemel();
-        EnsureArkebuz();
         PrepareTextures();
         Directory.CreateDirectory(OutDir);
         foreach (var u in All) Bake(u);
@@ -368,14 +393,14 @@ public static class VatBaker
         {
             var clip = sources.Find(source);
             if (clip == null) { Debug.LogError($"[VAT] {u.asset}: klip yok '{source}'"); continue; }
-            bool loop = canon != VatModel.Die && canon != VatModel.Fire;
+            bool loop = !VatModel.IsOneShot(canon);
             int n = Mathf.Min(MaxFramesPerClip, Mathf.Max(2, Mathf.RoundToInt(clip.length * Fps) + (loop ? 0 : 1)));
             int start = frames.Count;
             for (int f = 0; f < n; f++)
             {
                 float t = loop ? clip.length * f / n : Mathf.Min(clip.length, f / Fps);
                 sources.Sample(clip, t);
-                Follow(followers);
+                Follow(followers, canon);
                 var snap = Snapshot(parts, vertexCount);
                 if (unitScale != 1f) for (int v = 0; v < snap.p.Length; v++) snap.p[v] *= unitScale;
                 frames.Add(snap);
@@ -519,11 +544,15 @@ public static class VatBaker
     }
 
     // Silah kemiği takip eder ama ölçeğini almaz (Mixamo kemiklerinde cm/m ölçeği var).
-    struct Follower { public Transform root, bone; public Vector3 pos; public Quaternion rot; }
+    struct Follower { public Transform root, bone; public Vector3 pos; public Quaternion rot; public Vector3 size; public string[] onlyIn; }
 
-    static void Follow(List<Follower> fs)
+    static void Follow(List<Follower> fs, string canon = null)
     {
-        foreach (var f in fs) f.root.SetPositionAndRotation(f.bone.position + f.bone.rotation * f.pos, f.bone.rotation * f.rot);
+        foreach (var f in fs)
+        {
+            f.root.SetPositionAndRotation(f.bone.position + f.bone.rotation * f.pos, f.bone.rotation * f.rot);
+            f.root.localScale = f.onlyIn == null || canon == null || f.onlyIn.Contains(canon) ? f.size : Vector3.zero;
+        }
     }
 
     // Silahı dinlenme pozunda ele yerleştir; kemiğe göre yerini sakla.
@@ -577,59 +606,18 @@ public static class VatBaker
         root.SetParent(inst.transform, true);
         if (go != mf.gameObject) Object.DestroyImmediate(go);
         var inv = Quaternion.Inverse(bone.rotation);
-        return new Follower { root = root, bone = bone, pos = inv * (root.position - bone.position), rot = inv * root.rotation };
+        return new Follower { root = root, bone = bone, pos = inv * (root.position - bone.position), rot = inv * root.rotation, size = root.localScale, onlyIn = w.onlyIn };
     }
 
     // shortcut: İspanyol arkebüzcünün tüfeği. Eski tüfek tüfeklinin gövdesine gömülü, ayrı silah yok; yardımcı
     // gerçek arkebüzü yapana kadar kodla kurulan basit model: dipçik (ahşap) + namlu (demir). Origin sağ elin yeri,
     // namlu +Y. Yardımcıya iş: Weapons/Arkebuz/Arkebuz.fbx (dikey, origin tetik/kabza).
-    static void EnsureArkebuz()
-    {
-        string path = ModelsDir + ArkebuzPrefab;
-        if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null) return;
-        string dir = Path.GetDirectoryName(path).Replace('\\', '/');
-        Directory.CreateDirectory(dir);
-        AssetDatabase.Refresh();
-
-        Mesh Box(Vector3 center, Vector3 size)
-        {
-            var temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            var m = Object.Instantiate(temp.GetComponent<MeshFilter>().sharedMesh);
-            Object.DestroyImmediate(temp);
-            var v = m.vertices;
-            for (int i = 0; i < v.Length; i++) v[i] = center + Vector3.Scale(v[i], size);
-            m.vertices = v; m.RecalculateBounds();
-            return m;
-        }
-        var stock = Box(new Vector3(0f, -0.05f, -0.02f), new Vector3(0.05f, 0.55f, 0.11f)); // dipçik + kundak (el ortada)
-        var barrel = Box(new Vector3(0f, 0.6f, 0f), new Vector3(0.035f, 1.0f, 0.035f));    // namlu
-        var mesh = new Mesh { name = "Arkebuz_Gecici" };
-        mesh.CombineMeshes(new[] { new CombineInstance { mesh = stock }, new CombineInstance { mesh = barrel } }, false, false);
-        mesh.RecalculateNormals(); mesh.RecalculateBounds();
-        AssetDatabase.CreateAsset(mesh, dir + "/Arkebuz_Gecici_Mesh.asset");
-
-        Material Mat(string name, Color c)
-        {
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
-            m.SetColor("_BaseColor", c);
-            AssetDatabase.CreateAsset(m, $"{dir}/{name}.mat");
-            return m;
-        }
-        var go = new GameObject("Arkebuz_Gecici");
-        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        go.AddComponent<MeshRenderer>().sharedMaterials = new[] { Mat("Arkebuz_Ahsap", new Color(0.36f, 0.22f, 0.12f)), Mat("Arkebuz_Demir", new Color(0.18f, 0.18f, 0.2f)) };
-        PrefabUtility.SaveAsPrefabAsset(go, path);
-        Object.DestroyImmediate(go);
-        AssetDatabase.SaveAssets();
-    }
-
     // Kontrol için: silahlı modelin birkaç karesini PNG'ye çek.
     public static void Preview()
     {
         string outDir = System.Environment.GetEnvironmentVariable("PROBE_OUT");
         string only = System.Environment.GetEnvironmentVariable("PROBE_UNITS"); // virgüllü birim listesi (boş = hepsi)
         PrepareTextures();
-        EnsureArkebuz();
         foreach (var u in All.Where(x => string.IsNullOrEmpty(only) || only.Split(',').Contains(x.asset)))
         {
             string path = ModelsDir + u.model;
@@ -644,7 +632,7 @@ public static class VatBaker
                 foreach (float k in canon == "Idle" ? new[] { 0.35f } : new[] { 0.2f, 0.4f, 0.6f, 0.8f })
                 {
                     sources.Sample(clip, clip.length * k);
-                    Follow(followers);
+                    Follow(followers, canon);
                     Render(inst, Path.Combine(outDir, $"{u.asset}_{canon}_{k * 100:00}.png"));
                 }
             }
@@ -725,6 +713,7 @@ public static class VatBaker
         readonly Transform srcHips, tgtHips;
         readonly Vector3 srcRestPos, tgtRestPos;
         readonly Quaternion srcRestRot, tgtRestRot;
+        readonly bool sameRig;
 
         public Retarget(string path, GameObject target)
         {
@@ -732,6 +721,17 @@ public static class VatBaker
             src = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
             src.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var srcBones = src.GetComponentsInChildren<Transform>().GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+            // Süvari (Cavalry_Rig): Mixamo değil, aynı iskelet. Aynı adlı kemiklerin yerel konum ve dönüşü aynen kopyalanır.
+            sameRig = !srcBones.ContainsKey(HipsName);
+            if (sameRig)
+            {
+                // Yalnız kemikler (mesh nesneleri ve armatür kökü kendi dışa aktarım dönüşünü korur).
+                var bones = new HashSet<Transform>(target.GetComponentsInChildren<SkinnedMeshRenderer>().SelectMany(r => r.bones).Where(b => b != null));
+                foreach (var t in bones)
+                    if (srcBones.TryGetValue(t.name, out var s)) pairs.Add((t, s));
+                foreach (var r in src.GetComponentsInChildren<Renderer>()) r.enabled = false;
+                return;
+            }
             foreach (var t in target.GetComponentsInChildren<Transform>())
                 if (t.name.StartsWith("mixamorig:") && t.name != HipsName && srcBones.TryGetValue(t.name, out var s)) pairs.Add((t, s));
             srcHips = srcBones[HipsName];
@@ -758,6 +758,11 @@ public static class VatBaker
         public void Apply(AnimationClip clip, float t)
         {
             clip.SampleAnimation(src, t);
+            if (sameRig)
+            {
+                foreach (var (tgt, s) in pairs) { tgt.localPosition = s.localPosition; tgt.localRotation = s.localRotation; }
+                return;
+            }
             foreach (var (tgt, s) in pairs) tgt.localRotation = s.localRotation;
             float k = tgtRestPos.y / Mathf.Max(0.01f, srcRestPos.y); // kalça yüksekliği oranı
             tgtHips.position = tgtRestPos + (srcHips.position - srcRestPos) * k;

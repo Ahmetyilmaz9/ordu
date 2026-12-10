@@ -7,6 +7,11 @@ public class VatModel : ScriptableObject
 {
     public const string Idle = "Idle", Walk = "Walk", Run = "Run", Attack = "Attack", Fire = "Fire", Die = "Die";
     public const string Reload = "Reload"; // isteğe bağlı: doldururken (topçu tokmakla), sadece ön saf
+    // Gerçekçi savaş klipleri (isteğe bağlı; yoksa eğim ya da temel klip): sendeleme, düşüp kalkma, şaha kalkma (tek
+    // sefer); savaş duruşu (nefeslenirken), geri yürüme, itişme, panik kaçışı (döngü).
+    public const string Stagger = "Stagger", FallRise = "FallRise", Rear = "Rear";
+    public const string Guard = "Guard", Back = "Back", Push = "Push", Flee = "Flee";
+    public static bool IsOneShot(string name) => name == Die || name == Fire || name == Stagger || name == FallRise || name == Rear;
 
     [Serializable]
     public struct Clip

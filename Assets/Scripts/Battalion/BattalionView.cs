@@ -36,12 +36,15 @@ public class BattalionView : MonoBehaviour
     Vector4[] anim;
     float lastFire = -999f;
     int clipIdle, clipWalk, clipRun, clipAttack, clipFire, clipDie, clipReload;
+    // Gerçekçi savaş klipleri (yoksa -1: eğim ya da temel klip kullanılır).
+    int clipStagger = -1, clipFallRise = -1, clipRear = -1, clipGuard = -1, clipBack = -1, clipPush = -1, clipFlee = -1;
     Quaternion[] crewFacing; // toplu bölükte dururken asker topuna (namlu hattına) döner
     LineRenderer rangeArc; // seçiliyken menzil yayı
     Vector3[] arcBase, arcPoints; // yay noktaları (yerel, y = 0) ve araziye oturtulmuşu
     Vector3 lastCenter;
     // Çarpma: asker başına sendeleme/düşme (başlangıç, süre, eğim derecesi; eksi = geriye).
     float[] staggerStart, staggerLen, staggerTilt;
+    int[] staggerClip; // sendeleme klibi (varsa eğim yerine oynar)
     // Boşluk doldurma: askerin görsel slotu (ölen ön saf askerinin yerine arkadaki geçer).
     int[] vslot;
     int remapAlive = -1, remapWidth = -1;
@@ -111,7 +114,7 @@ public class BattalionView : MonoBehaviour
             Vector3 home = transform.TransformPoint(battalion.SlotLocalOffset(vslot[i])) + transform.rotation * new Vector3(jitter[i].x, 0f, jitter[i].y) * spread;
             Vector3 target = home;
             float speed = def.runSpeed * 1.15f * speedFactor[i]; // yerine yetişmek için koşudan biraz fazlası
-            bool engaged = false;
+            bool engaged = false, breathing = false;
             Quaternion look = crewFacing != null ? facing * crewFacing[i] : facing;
 
             if (fighting)
@@ -126,7 +129,7 @@ public class BattalionView : MonoBehaviour
                     // Aynı rakibe yığılmasınlar: yana biraz dağıl.
                     Vector3 side = Vector3.Cross(away, Vector3.up) * ((i % 3) - 1) * 0.6f;
                     // Nefeslenme: her asker döngünün ~%20'sinde bir iki adım geri çekilir, sonra yeniden girer.
-                    bool breathing = Mathf.Repeat(t * 0.12f + phase[i] * 0.37f, 1f) < 0.2f;
+                    breathing = Mathf.Repeat(t * 0.12f + phase[i] * 0.37f, 1f) < 0.2f;
                     target = foe + away * (DuelDistance + (breathing ? 1.7f : Mathf.Sin(t * 6f + phase[i]) * 0.3f)) + side;
                     speed = FightSpeed;
                     engaged = !breathing;
@@ -154,11 +157,17 @@ public class BattalionView : MonoBehaviour
                 if (!engaged && moved > 0.3f && step.sqrMagnitude > 1e-6f && Vector3.Angle(step, transform.forward) < 60f)
                     look = Quaternion.LookRotation(step);
                 looks[i] = Quaternion.Slerp(looks[i], look, Mathf.Min(1f, dt * 8f));
-                float since = t - lastFire;
-                anim[drawn] = engaged ? vat.Sample(clipAttack, t + phase[i])
+                float since = t - lastFire, hit = t - staggerStart[i];
+                bool backward = moved > 0.3f && Vector3.Dot(velocities[i], looks[i] * Vector3.forward) < -0.5f * moved;
+                bool pushing = engaged && groupVelocity.sqrMagnitude > 0.04f; // dövüşürken hat kayıyor: iten ya da itilen
+                anim[drawn] = staggerClip[i] >= 0 && hit >= 0f && hit < staggerLen[i] ? vat.Sample(staggerClip[i], hit)
+                    : engaged ? vat.Sample(pushing && clipPush >= 0 ? clipPush : clipAttack, t + phase[i])
                     : clipFire >= 0 && since < vat.clips[clipFire].Length(vat.fps) ? vat.Sample(clipFire, since)
                     : clipReload >= 0 && reloading && moved <= 0.3f && vslot[i] < frontRank ? vat.Sample(clipReload, t + phase[i])
+                    : routing && moved > 0.3f && clipFlee >= 0 ? vat.Sample(clipFlee, t + phase[i])
+                    : backward && clipBack >= 0 ? vat.Sample(clipBack, t + phase[i])
                     : moved > 0.3f ? vat.Sample(routing || battalion.Running.Value || moved > def.walkSpeed * 1.3f ? clipRun : clipWalk, t + phase[i])
+                    : breathing && clipGuard >= 0 ? vat.Sample(clipGuard, t + phase[i])
                     : vat.Sample(clipIdle, t + phase[i]);
                 matrices[drawn++] = Matrix4x4.TRS(positions[i], looks[i] * Tilt(i, t), i == banner ? scale * 1.15f : scale);
                 continue;
@@ -237,6 +246,7 @@ public class BattalionView : MonoBehaviour
         staggerStart = new float[count];
         staggerLen = new float[count];
         staggerTilt = new float[count];
+        staggerClip = new int[count];
         vslot = new int[count];
         for (int i = 0; i < count; i++) { vslot[i] = i; staggerStart[i] = -99f; }
         remapAlive = -1;
@@ -262,6 +272,13 @@ public class BattalionView : MonoBehaviour
             clipFire = vat.IndexOf(VatModel.Fire);
             clipDie = vat.IndexOf(VatModel.Die);
             clipReload = vat.IndexOf(VatModel.Reload);
+            clipStagger = vat.IndexOf(VatModel.Stagger);
+            clipFallRise = vat.IndexOf(VatModel.FallRise);
+            clipRear = vat.IndexOf(VatModel.Rear);
+            clipGuard = vat.IndexOf(VatModel.Guard);
+            clipBack = vat.IndexOf(VatModel.Back);
+            clipPush = vat.IndexOf(VatModel.Push);
+            clipFlee = vat.IndexOf(VatModel.Flee);
         }
         crewFacing = null;
         if (def.filesPerGun > 0)
@@ -345,16 +362,21 @@ public class BattalionView : MonoBehaviour
     Quaternion Tilt(int i, float t)
     {
         float u = (t - staggerStart[i]) / Mathf.Max(0.01f, staggerLen[i]);
-        if (u < 0f || u > 1f) return Quaternion.identity;
+        if (u < 0f || u > 1f || staggerClip[i] >= 0) return Quaternion.identity;
         float e = Mathf.Abs(staggerTilt[i]) > 60f ? (u < 0.15f ? u / 0.15f : u > 0.75f ? (1f - u) / 0.25f : 1f)
                                                  : Mathf.Sin(Mathf.PI * u);
         return Quaternion.Euler(staggerTilt[i] * e, 0f, 0f);
     }
 
-    void Stagger(int i, float tilt, float seconds)
+    // Klip varsa (sendeleme, düşüp kalkma, şaha kalkma) onu oynatır; yoksa gövdeyi eğer.
+    void Stagger(int i, float tilt, float seconds, int clip = -1)
     {
         if (Time.time - staggerStart[i] < staggerLen[i]) return; // zaten sendeliyor
-        staggerStart[i] = Time.time; staggerLen[i] = seconds; staggerTilt[i] = tilt;
+        var vat = battalion.Definition.vat;
+        staggerClip[i] = vat != null ? clip : -1;
+        staggerStart[i] = Time.time;
+        staggerLen[i] = staggerClip[i] >= 0 ? vat.clips[clip].Length(vat.fps) : seconds;
+        staggerTilt[i] = tilt;
     }
 
     // Çarpma (sunucudan): bu bölüğün temas eden askerleri savrulur, bir kısmı düşer; kargıya çarpan atlılar şaha kalkar.
@@ -373,8 +395,9 @@ public class BattalionView : MonoBehaviour
                 if (d > reach) continue;
                 float k = 1f - d / reach;
                 velocities[i] += dir * (knock * 3f * k) + Vector3.Cross(Vector3.up, dir) * Random.Range(-1f, 1f) * knock * k;
-                if (knock > 1.2f && Random.value < 0.35f * k) Stagger(i, -80f, Random.Range(1.4f, 2.2f)); // yere düşer
-                else Stagger(i, -25f * k, 0.7f);
+                if (knock > 1.2f && Random.value < 0.35f * k && !battalion.Definition.mounted)
+                    Stagger(i, -80f, Random.Range(1.4f, 2.2f), clipFallRise); // yere düşer
+                else Stagger(i, -25f * k, 0.7f, clipStagger);
             }
         if (rebound > 0.05f)
         {
@@ -387,7 +410,7 @@ public class BattalionView : MonoBehaviour
                 float d = CombatMath.DistanceToObb(defenderObb, new Vector2(attacker.positions[i].x, attacker.positions[i].z));
                 if (d > 5f) continue;
                 attacker.velocities[i] -= dir * rebound * 2.5f;
-                attacker.Stagger(i, mounted ? -32f : -20f, mounted ? 1.0f : 0.6f); // at şaha kalkar
+                attacker.Stagger(i, mounted ? -32f : -20f, mounted ? 1.0f : 0.6f, mounted ? attacker.clipRear : attacker.clipStagger); // at şaha kalkar
             }
         }
     }

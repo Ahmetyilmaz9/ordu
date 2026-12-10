@@ -18,7 +18,6 @@
 | Habsburg ağır süvari | Osmanlı sipahi modeli | kendi modeli (Görev 2) |
 | Fransa gendarme | Osmanlı sipahi modeli | kendi modeli (Görev 2) |
 | İngiltere demi-lancer | Osmanlı sipahi modeli | kendi modeli (Görev 2) |
-| İspanyol, Gaskon ve İngiliz arkebüzcüler | kodla kurulmuş kutu tüfek | gerçek arkebüz (Görev 1) |
 | İngiliz arkebüzcü | billman gövdesi | gövde kalabilir; yalnız silah değişir |
 | Habsburg, Fransa ve İngiltere komutanı | Osmanlı komutanı (sipahi modeli) | kendi modelleri (Görev 6) |
 | Habsburg, Fransa ve İngiltere topçu neferi | Osmanlı topçu neferi | kendi modelleri (Görev 6) |

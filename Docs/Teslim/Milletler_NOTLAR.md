@@ -321,3 +321,115 @@ Referans model Landsknecht (`Ref_Rig` / `Ref_Mesh`, dokusuz). Kemikler bütün m
   - üst sıra kendi dokusuyla, alt sıra kırmızı/mavi takım rengiyle.
 - `Onizleme_Milletler_Maske.png`: maske tablosu.
 - `Onizleme_Klip_Idle|Walking|Running|Dying.mp4` ve `_Tablo.png`.
+
+---
+
+# 6. parti: gerçekçi savaş klipleri, arkebüz, sadeleştirme (10 Aralık belgeleri)
+
+Kaynak: `Yardimci_Gorevler_Animasyon.md` ve `Yardimci_Gorevler_Eksikler.md`. Bu partide modelciyi beklemeyen işler var:
+- Görev 1: arkebüz silahı.
+- Görev 3 / A7: kargı seti ve arkebüz bekleme.
+- A1–A6: piyade klipleri.
+- S1–S4: süvari klipleri.
+- Görev 4: Gaskon ve Tudor sadeleştirme.
+
+Görev 2, 5 ve 6 (yeni süvari, akıncı, komutan modelleri) Ahmet'in Meshy modellerini bekliyor.
+
+Bütün klipler yerinde (en fazla ~0,5 m geri kayma serbest olanlar aşağıda yazıyor). Mixamo kemik adları birebir aynı, leaf bone yok.
+Piyade klipleri Topçu referans modelinde yapıldı (30 fps). Süvari klipleri `Cavalry_Rig` üzerinde, Sipahi ve `Klipler_MizrakSarji` ile aynı iskelette (24 fps).
+
+## Arkebüz: `Assets/Art/Models/Weapons/Arkebuz/Arkebuz.fbx` (+ 512 PNG)
+
+| Boy | Üçgen | Origin | Eksenler |
+|---|---|---|---|
+| 1,35 m (z -0,37 … +0,98) | 178 | kabza bileği, tetiğin hemen arkası | +Z namlu ucu, +Y silahın üstü (namlu), -Y altı (tetik), fitilli kilit (serpantin) +X yanında |
+
+- Ahşap kundak, düz demir namlu, harbi, kilit levhası, falya ve S biçimli serpantin var.
+- Dipçik kısa ve aşağı eğik. Namlu ucu genişlemiyor.
+- El bağlama: diğer silahlarla aynı kural ve aynı `RightHand` soketi (1. parti tablosu).
+- Arbaletle aynı yön kuralını izliyor: silahın üstü avuç tarafında.
+
+## Kargı ve kısa mızrak: tutma noktası değişti (önemli)
+`Kargi_Uzun` ve `Mizrak_Kisa` yeniden dışa aktarıldı: origin artık **dipten 0,75 m** yukarıda. Eskiden 1,6 m ve 1,0 m'ydi.
+- Neden: bu boydaki askerin omzu 0,80 m'de. Dik kargıda el dipten 1,6 m'ye yetişmiyor; dip yerin 0,8 m altına giriyordu.
+- 0,75 m'de dik beklemede dip yere değiyor. Hazır duruşta kargının 4,25 m'si önde kalıyor.
+- Kargı z -0,75 … +4,25. Kısa mızrak z -0,75 … +2,25.
+- Üçgen ve doku değişmedi; yalnızca origin kaydı.
+- Unity'de prefab bu iki FBX'i yeniden almalı.
+
+## Piyade klipleri
+
+### `Klipler_Kargi.fbx` (A7)
+Önizlemede `Kargi_Uzun` kullanıldı; `Mizrak_Kisa` ile de çalışır.
+
+| Klip | Kare (30 fps) | Süre | Döngü | Ne yapıyor |
+|---|---|---|---|---|
+| `Pike_Idle` | 61 | 2,0 sn | ✔ | Kargı dik, dibi sağ ayağın yanında yerde, sağ elde. Sol el serbest. Hafif nefes. |
+| `Pike_Ready` | 61 | 2,0 sn | ✔ | **Hazır duruş:** kargı alçakta, öne uzatılmış, iki elle. Sağ el arka kalçada, sol el 0,4 m önde. Sol ayak önde, dizler kırık, gövde yana dönük. |
+| `Pike_Attack` | 35 | 1,13 sn | ✔ | Hazır duruştan geri çekme (10), **16. karede öne itme** (el 0,25 m ileri), geri dönüş. Savurma yok. |
+
+### `Klipler_Arkebuz.fbx`
+
+| Klip | Kare | Süre | Döngü | Ne yapıyor |
+|---|---|---|---|---|
+| `Arquebus_Idle` | 61 | 2,0 sn | ✔ | Tüfek sağ bacağın yanında dik, **namlu yukarı**, sağ el kabza bileğinde. Dipçik yerden ~10 cm yukarıda. |
+
+- Göğüs önünde çapraz tutuş denendi. Bu modelin büyük başı ve kısa kolları yüzünden tüfek yüzün ve gövdenin içinden geçti; yan tutuş seçildi.
+
+### `Klipler_Carpisma.fbx`
+
+| Klip | Kare | Süre | Döngü | Ne yapıyor |
+|---|---|---|---|---|
+| `Sendele` (A1) | 22 | 0,70 sn | tek sefer | Göğse darbe: gövde ve baş geri (3. kare), iki küçük geri adım (6 ve 12), kollar dengede, silah elde. Son kare hazır duruş. **Geri kayma 0,21 m.** |
+| `DusKalk` (A2) | 61 | 2,0 sn | tek sefer | Sırt üstü düşüş (0–9, 0,3 sn), kısa yatış (9–20), dirseğe kalkış (28), oturma (36), dizden kalkış (46), ayakta (56). Silah elde. Ölümden farkı: düşüş kısa, kalkış açık. **Kalça yatarken en fazla 0,35 m geride, son karede 0,13 m.** |
+
+### `Klipler_Itisme.fbx`
+
+| Klip | Kare | Süre | Döngü | Ne yapıyor |
+|---|---|---|---|---|
+| `SavasDurusu` (A3) | 73 | 2,4 sn | ✔ | Hazır bekleme: silah önde, dizler kırık, gövde hafif öne. İki derin soluk (omuzlar ve gövde iner kalkar). |
+| `GeriYuru` (A4) | 33 | 1,07 sn | ✔ | Yüzü ileride, kısa temkinli geri adımlar (adım 0,22 m), silah önde. Bir adım çifti. |
+| `Itis` (A5) | 37 | 1,2 sn | ✔ | Sol omuz önde, gövde öne eğik, sol el öne dayalı, silah göğüs önünde. Kısa itici adımlar. |
+| `PanikKos` (A6) | 41 | 1,33 sn | ✔ | Kaçış koşusu: gövde öne eğik, kollar düzensiz. Silah sağ elde geriye sarkıyor (atılmadı). **İki adım çifti**; ikincisinde omzunun üstünden geriye bakıyor. |
+
+- `Pike_Attack` itiş anında (16. kare) sol el sapa 15 cm kısa kalıyor; kargı sol elin içinden kayıyormuş gibi okunur.
+- Bu genel kliplerde silah sağ elde. Önizlemede Katzbalger kullanıldı; kılıç, teber, kargı ve tüfekle aynı soketle çalışır.
+- Uzun silahlarda (kargı) `Itis` ve `PanikKos` sırasında silah yere ya da yan askere değebilir. Oyunda kargılılara bu iki klipte kargı yerine `Pike_Ready` / koşu düşünülebilir.
+- `Itis` için kalkan yok; sol el öne dayanıyor ("omuz ve el ile yüklenme").
+
+## Süvari klipleri: `Klipler_SuvariCarpisma.fbx` (at + binici tek iskelet)
+
+| Klip | Kare (24 fps) | Süre | Döngü | Ne yapıyor |
+|---|---|---|---|---|
+| `SahaKalk` (S1) | 31 | 1,25 sn | tek sefer | Arka bacaklar çöker (5). **11–19. karede ~44° şaha kalkış**, ön ayaklar havada çırpınır. İniş (23–26), toparlanma. Binici öne eğilir, mızrak elde, ucu yukarı kalkar. **Geri kayma 0,42 m.** |
+| `AtSendele` (S2) | 17 | 0,67 sn | tek sefer | Baş aşağı ve geri, iki küçük geri adım. Binici geri sarsılıp öne düşer. **Geri kayma 0,24 m.** |
+| `AtGeriAdim` (S3) | 33 | 1,33 sn | ✔ | At geri geri yürür (yürüyüş tersten), baş hafif yukarıda. Binici dik, mızrak dik. |
+| `AtPanik` (S4) | 33 | 1,33 sn | ✔ | Dörtnal (iki adım). At başını sallar, binici çok öne eğik, mızrak geriye yatık. Binici ikinci adımda geriye bakar. |
+
+- Toynaklar her karede yere basacak şekilde kök dikey olarak düzeltiliyor. Bu yüzden panik dörtnalında havada kalma anı yok.
+- `AtPanik`'te mızrağın dip ucu atın sağrısına çok yakın geçiyor (~4 mm). Oyunda hafif kesişme görülebilir.
+- Binici ve at sipahi modeli. Yeni süvari modelleri (Görev 2) aynı iskelet düzeninde gelirse klipler aynen çalışır.
+
+## Gaskon ve Tudor sadeleştirme (Görev 4), Fransız arbaletçi
+Gaskon modelinin köşeleri birbirine kaynaklanmamıştı (her üçgen ayrı). Önce kaynaklandı, sonra Decimate yapıldı. Değerler UV dikişleriyle bölünmüş köşe sayısıdır:
+
+| Model | Köşe önce → sonra | Üçgen önce → sonra |
+|---|---|---|
+| `Fransa_GaskonArkebuzcu` | 24.402 → **3.495** | 8.192 → 2.999 |
+| `Ingiltere_UzunYayOkcusu` | 4.698 → **2.795** | 5.874 → 2.998 |
+| `Fransa_Arbaletci` | 6.304 → **3.166** (yalnızca kaynak) | 3.137 (aynı) |
+
+- Kemikler, ağırlıklar, UV, doku ve maske aynı kaldı. Önce/sonra görüntüsü gözle karşılaştırıldı, fark görülmedi.
+- Fransız arbaletçi de bütçe üstündeydi (6.304), o da düzeltildi.
+- Gaskon'un animasyon dokusu kabaca 7 kat küçülmeli (172 MB → ~25 MB). Ölçüm Unity'de yapılmadı.
+
+## Önizleme
+- `Onizleme_Klip_<Klip>.mp4`: her yeni klip için.
+- `Onizleme_SuvariCarpisma_Tablo.png`
+- `Onizleme_Piyade_Tablo.png`
+- `Onizleme_Arkebuz.png`
+- `Onizleme_Sadelestirme.png`
+
+Unity'de denenmedi.
+
+**Sıradaki:** Görev 2 (gendarme, Habsburg ağır süvarisi, demi-lancer), Ahmet'in Meshy modelleri gelince. Sonra Görev 5 (akıncı, argoulet, border reiver) ve Görev 6.

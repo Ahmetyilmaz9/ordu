@@ -60,7 +60,18 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
   - *Hücum çarpması:* ilk temasta savunan `ChargeKnockback` = hız × kütle × 0,2 (en fazla 3 m; kargı duvarı emer, ormanda
     ×0,3) geri savrulur (metre başına 4 moral); kargıya çarpan `ChargeRebound` = 1,5 × brace m geri seker, hızı sıfırlanır;
     savrulmayan şarj hızının %30'unu korur. Görsel `ImpactRpc` → `BattalionView.ShowImpact`: ön saf itilir, sendeler,
-    sert çarpmada bir kısmı yere düşüp kalkar; kargıya çarpan atlılar şaha kalkar (matris eğimi, klip yok).
+    sert çarpmada bir kısmı yere düşüp kalkar; kargıya çarpan atlılar şaha kalkar.
+  - *Klipler (yardımcının 6. partisi, 2026-12-10):* `VatModel` isteğe bağlı klipleri Stagger, FallRise, Rear (tek sefer) ve
+    Guard, Back, Push, Flee (döngü). Piyade: `Klipler_Carpisma` (Sendele, DusKalk), `Klipler_Itisme` (SavasDurusu,
+    GeriYuru, Itis, PanikKos); kargılılar `Klipler_Kargi` (Pike_Idle bekleme, Pike_Attack saldırı, Pike_Ready savaş
+    duruşu; itişme ve panik kaçışı yok, kargı yere girer). Süvari (sipahi VAT'ı, gendarme vb. paylaşır):
+    `Klipler_SuvariCarpisma` (AtSendele, SahaKalk, AtGeriAdim, AtPanik); `Cavalry_Rig` Mixamo olmadığı için `Retarget`
+    aynı adlı kemiklerin yerel konum/dönüşünü kopyalar. Oyunda: çarpmada klip (yoksa eğim), nefeslenirken savaş duruşu,
+    cepheye dönük geri adımda geri yürüme, hat kayarken dövüşenler itişme, kaçarken panik koşusu. Arkebüz gerçek modeli
+    iki tutuşla (`Weapon.onlyIn`): nişan/ateşte iki elle, öbür kliplerde sağ el bağlamasıyla dik (`Klipler_Arkebuz`
+    bekleme). Kargı/mızrak origin'i dipten 0,75 m (yardımcı değiştirdi), sağ el bağlaması. Gaskon, Tudor okçu ve Fransız
+    arbaletçi sadeleşti (Gaskon VAT 181 → 59 MB). Toplam VAT 722 → 936 MB (git dışı). Not: `VatBaker.Preview` batch
+    modda süvari kliplerini görüntüde göstermiyor (pişen mesh doğru: ölçüldü).
   - *Asker davranışı (yalnız görsel):* ölen askerin yerini aynı filede arkadaki alır (`RemapSlots`; kama hariç; atıcılar
     görsel ön saftan ateş eder); dövüşte her asker döngünün ~%20'sinde 1,7 m geri çekilip nefeslenir; kaçışta dağılma ×4,
     ormanda diziliş ×2,2 gevşek. Testler 100/100. Denge bu mekaniklerle ölçülmedi (kullanıcı oyun geri bildirimiyle ayarlayacak).
@@ -863,7 +874,7 @@ Roster'a Ekle**, sonra VAT Pişir). Habsburg: Landsknecht (Katzbalger), Landskne
 Doppelsöldner (iki elli kılıç klipleri, en fazla 1), komutan, topçu. VatBaker: `HandW` yardımcının el bağlama
 tablosuyla (Blender → Unity x işareti döner; arbalet ve zweihänder önizlemede doğru), `TwoHandW` uzun ekseni sağ
 elden sol ele. Bot maçı Habsburg (istemci) – Osmanlı (bot): hatasız, FPS 270–740. Kestirmeler: **ağır süvari sipahi
-modeli** (model yok); **arkebüz geçici** (kodla kurulan kutu tüfek, `Weapons/Arkebuz_Gecici`; gerçeği yardımcıdan);
+modeli** (model yok); **arkebüz** (2026-12-10'da gerçek modeli geldi, geçici kutu tüfek silindi);
 arkebüz duruşta namlusu yere bakıyor (silah atış pozuna göre sabit); Habsburg komutan/topçu Osmanlı modeliyle;
 "Doppelsöldner kargı hattını kırar" henüz yok (sadece yüksek saldırı + zırh delme).
 
