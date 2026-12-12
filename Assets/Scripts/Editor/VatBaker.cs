@@ -107,7 +107,27 @@ public static class VatBaker
     {
         asset = name, model = $"{name}/{name}.fbx", clips = LanceClips, weapons = new[] { LanceW }, textures = Tex($"{name}/{name}"),
     };
-    static readonly Unit[] LancerUnits = { Lancer("Fransa_Gendarme"), Lancer("Habsburg_AgirSuvari"), Lancer("Ingiltere_DemiLancer") };
+    static readonly Unit[] LancerUnits = { Lancer("Fransa_Gendarme"), Lancer("Habsburg_AgirSuvari"), Lancer("Ingiltere_DemiLancer"),
+        Rider("Osmanli_Akinci"), Rider("Ingiltere_BorderReiver"), Rider("Fransa_Argoulet") };
+
+    // Hafif süvariler (kılıçlı): sipahinin klipleri (kılıç savuruşu) ve aynı dönüşsüz el kuralı; kılıç atlı ölçeğinde.
+    // shortcut: akıncının yayı modelde yok ve atlı okçu klibi gelmedi; ok atarken kılıçla durur.
+    static Weapon RiderSwordW => new Weapon
+    {
+        fbx = $"{ModelsDir}Weapons/Sword/Sword.fbx", bone = "hand.R", length = 0.9f * 0.72f, grip = 0.08f, hand = true,
+        handPos = new Vector3(0f, 0.0397f, 0f), handTip = new Vector3(0f, 0f, 1f), handPalm = new Vector3(0f, 1f, 0f),
+    };
+    static (string, string)[] RiderClips => new[]
+    {
+        ("Idle", SipahiClip + "Cavalry_Idle"), ("Walk", SipahiClip + "Cavalry_Walk"), ("Run", SipahiClip + "Cavalry_Gallop"),
+        ("Attack", SipahiClip + "Cavalry_Gallop_SwordSwing"), ("Die", SipahiClip + "Cavalry_Die"),
+        (VatModel.Stagger, SuvariCarp + "AtSendele"), (VatModel.Rear, SuvariCarp + "SahaKalk"),
+        (VatModel.Back, SuvariCarp + "AtGeriAdim"), (VatModel.Flee, SuvariCarp + "AtPanik"),
+    };
+    static Unit Rider(string name) => new Unit
+    {
+        asset = name, model = $"{name}/{name}.fbx", clips = RiderClips, weapons = new[] { RiderSwordW }, textures = Tex($"{name}/{name}"),
+    };
 
     static readonly Unit[] Units =
     {

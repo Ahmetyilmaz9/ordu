@@ -36,6 +36,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a9a4f621576342e40931edb0416203fe, type: 2}
   - {fileID: 11400000, guid: e911d877b42b7ee45be3736c3545a21b, type: 2}
   - {fileID: 11400000, guid: a69bc65533c11bf42b317f53edd3488f, type: 2}
+  - {fileID: 11400000, guid: 29b7f41c486565843add2aa157c0b816, type: 2}
+  - {fileID: 11400000, guid: d456f25734bd7db4ab626b3224a9101d, type: 2}
+  - {fileID: 11400000, guid: 8e5efc636740fae4aa6ebda356fe4dde, type: 2}
   factions:
   - {fileID: 11400000, guid: 02bee30b9619d1c469f56e26fbb555c8, type: 2}
   - {fileID: 11400000, guid: 458fa8a402cce31478c4a3f2965a123a, type: 2}

@@ -75,8 +75,10 @@ Bu kural tüm mimarinin temelidir — değişirse her şey yeniden tasarlanır.
     kılıç-kalkan, uzun yay; kargılı geri yürüme `Pike_Back`). Azap kalkanı iki tutuşla: yeni `Kalkan` sol elde (yardımcı
     klipleri), eski kalkan ön kolda (bekleme/saldırı/ölüm). Gendarme, Habsburg ağır süvari, demi-lancer kendi modelleriyle
     (`LancerUnits`: mızrak şarjı klipleri, `LanceW` = `Suvari_Mizragi` hand.R dönüşsüz ×0,72); `Shared`'da yalnız komutan
-    kaldı. Akıncı, border reiver, argoulet modelleri `Assets/Art/Models`'ta ama birim olarak oyunda yok (statları ve kılıç
-    bağlaması yok). Adım saati: piyade yürüme/koşu klibi askerin hızıyla oynar (`BattalionView.gait`, klip hızı yürüme
+    kaldı. Hafif süvariler (2026-12-12): akıncı (Osmanlı, atlı okçu 55 m, en hızlı, keşif 110 m), border reiver
+    (İngiltere, kılıçlı baskıncı), argoulet (Fransa, hafif şarjlı); hepsi 40–45 kişi, maxSlots 2, millet listesinin
+    sonunda (`OrduMenu.UnitSpecs`, `VatBaker.Rider`: sipahi klipleri + atlı ölçeğinde kılıç). shortcut: akıncının yayı
+    modelde yok, atlı okçu klibi gelene kadar kılıçla duruyor. Adım saati: piyade yürüme/koşu klibi askerin hızıyla oynar (`BattalionView.gait`, klip hızı yürüme
     0,9, koşu 2,4, geri 0,6 m/sn; ×0,5–2,2), süvari normal hızda. Bilinen: Habsburg ağır süvarisinde zırh baskın, takım
     rengi neredeyse yalnız tüyde. Komutan modelleri ve atlı okçu klibi gelmedi. Yardımcının sıradaki listesi: `Docs/Yardimci_Gorevler_Suvari_Yuruyus.md` (süvari modelleri, silahla yürüme/koşma, kısa kargı). Gaskon, Tudor okçu ve Fransız
     arbaletçi sadeleşti (Gaskon VAT 181 → 59 MB). Toplam VAT 722 → 936 MB (git dışı). Not: `VatBaker.Preview` batch

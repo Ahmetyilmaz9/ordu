@@ -588,22 +588,53 @@ public static class OrduMenu
             d.chargeImpact = 0.13f;
             d.soldierScale = 1.1f; d.sightRange = 80f;
         }),
+
+        // ---- Hafif süvariler (2026-12-12, modeller yardımcının 7. partisi; ilk değerler, oyuncu geri bildirimiyle oturacak).
+        // Ortak: az kişi, hızlı, zırhı ince, geniş görüş (keşif ve kanat). Ağır süvarinin şarjı yok; kargıya çarparsa erir.
+        ("Osmanli_Akinci", d =>
+        {
+            d.unitId = "akinci"; d.displayName = "Akıncı"; d.factionId = "osmanli";
+            d.maxSlots = 2; d.soldierCount = 40; d.defaultWidth = 10; d.slotSpacing = 2f;
+            d.walkSpeed = 3.2f; d.runSpeed = 9.5f; d.acceleration = 3.2f; d.staminaDrainPerSec = 1f / 40f; // oyundaki en hızlı ve dayanıklı at
+            d.meleeAttack = 30f; d.meleeDefense = 20f; d.weaponDamage = 24f; d.armorPiercing = 4f; d.armor = 15f;
+            d.mounted = true; d.discipline = 0.9f; d.chargeImpact = 0.07f;
+            d.range = 55f; d.reloadTime = 3.5f; d.shootingRanks = 0; d.missileSpeed = 40f; // imza: atlı okçu (dururken atar)
+            d.missileAccuracy = 0.1f; d.missileDamage = 18f; d.missileArmorPiercing = 0f;
+            d.soldierScale = 1.05f; d.sightRange = 110f;                                    // en iyi keşif
+        }),
+        ("Ingiltere_BorderReiver", d =>
+        {
+            d.unitId = "border_reiver"; d.displayName = "Border Reiver"; d.factionId = "ingiltere";
+            d.maxSlots = 2; d.soldierCount = 40; d.defaultWidth = 10; d.slotSpacing = 2f;
+            d.walkSpeed = 3.1f; d.runSpeed = 8.8f; d.acceleration = 3f; d.staminaDrainPerSec = 1f / 40f; // dayanıklı midilli
+            d.meleeAttack = 34f; d.meleeDefense = 22f; d.weaponDamage = 26f; d.armorPiercing = 6f; d.armor = 20f;
+            d.mounted = true; d.discipline = 0.8f; d.chargeImpact = 0.08f;                  // akıncı, sınır baskıncısı; disiplinsiz
+            d.soldierScale = 1.05f; d.sightRange = 100f;
+        }),
+        ("Fransa_Argoulet", d =>
+        {
+            d.unitId = "argoulet"; d.displayName = "Argoulet"; d.factionId = "fransa";
+            d.maxSlots = 2; d.soldierCount = 45; d.defaultWidth = 10; d.slotSpacing = 2f;
+            d.walkSpeed = 3f; d.runSpeed = 9f; d.acceleration = 3f; d.staminaDrainPerSec = 1f / 34f;
+            d.meleeAttack = 38f; d.meleeDefense = 26f; d.weaponDamage = 28f; d.armorPiercing = 8f; d.armor = 25f;
+            d.mounted = true; d.discipline = 1.0f; d.chargeImpact = 0.11f;                  // Fransa: hafifi bile şarj eder
+            d.soldierScale = 1.05f; d.sightRange = 95f;
+        }),
     };
 
     // Milletler: birim listeleri (asset adları). Ortak birimler birden çok millette olabilir.
     // shortcut: Habsburg komutan ve topçu Osmanlı'nınkiyle aynı tanım (model + değer), ağır süvari sipahi modelini kullanır.
     static readonly (string id, string name, string[] units)[] FactionSpecs =
     {
-        ("osmanli", "Osmanlı", new[] { "Test_Piyade", "Okcu", "Tufekli", "Sipahi", "Kargili", "Komutan", "Topcu" }),
+        ("osmanli", "Osmanlı", new[] { "Test_Piyade", "Okcu", "Tufekli", "Sipahi", "Kargili", "Komutan", "Topcu", "Osmanli_Akinci" }),
         // Sıra = varsayılan ordunun dolma sırası (ArmyRules.Default sırayla birer ekler): rol sırası Osmanlı'yla aynı.
         ("habsburg", "Habsburg", new[] { "Habsburg_Landsknecht", "Habsburg_Arbaletci", "Habsburg_IspanyolArkebuzcu",
             "Habsburg_AgirSuvari", "Habsburg_LandsknechtKargili", "Habsburg_Doppelsoldner", "Komutan", "Topcu" }),
-        // shortcut: gendarme sipahi modelini kullanır; argoulet (hafif süvari) modeli gelince eklenecek.
         ("fransa", "Fransa", new[] { "Fransa_Aventurier", "Fransa_Arbaletci", "Fransa_GaskonArkebuzcu", "Fransa_Gendarme",
-            "Fransa_IsvicreliKargili", "Komutan", "Topcu" }),
-        // shortcut: demi-lancer sipahi modelini, arkebüzcü billman gövdesini kullanır; border reiver modeli gelince.
+            "Fransa_IsvicreliKargili", "Komutan", "Topcu", "Fransa_Argoulet" }),
+        // shortcut: arkebüzcü billman gövdesini kullanır.
         ("ingiltere", "İngiltere", new[] { "Ingiltere_Billman", "Ingiltere_UzunYayOkcusu", "Ingiltere_Arkebuzcu", "Ingiltere_DemiLancer",
-            "Ingiltere_Kargili", "Komutan", "Topcu" }),
+            "Ingiltere_Kargili", "Komutan", "Topcu", "Ingiltere_BorderReiver" }),
     };
     const string FactionsFolder = "Assets/Data/Factions/";
 
